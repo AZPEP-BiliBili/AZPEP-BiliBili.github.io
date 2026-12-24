@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windows 无人值守应答文件生成器 - Unattend Generator</title>
+<meta name="description" content="在线生成 Windows 10/11 无人值守应答文件 autounattend.xml / unattend.xml：语言、版本密钥、磁盘分区、本地账户、OOBE 跳过、注册表优化、移除预装应用。纯前端单文件，不上传数据。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f6cbd'/%3E%3Cpath d='M7 10h8v5H7zm10 0h8v5h-8zM7 17h8v5H7zm10 0h8v5h-8z' fill='%23ffffff' opacity='.92'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#ffffff; --line:#dfe4ea; --text:#1f2430; --muted:#6b7385;
+    --accent:#0f6cbd; --accent-2:#0b5a9e; --ok:#107c10; --warn:#a4262c; --code:#0f172a;
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text);
+    font:14px/1.6 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;
+  }
+  header{
+    background:linear-gradient(135deg,#0f6cbd,#0a4d8c); color:#fff;
+    padding:18px 24px 16px;
+  }
+  header h1{margin:0 0 4px; font-size:20px; letter-spacing:.2px}
+  header p{margin:0; font-size:12.5px; opacity:.9}
+  .wrap{
+    display:grid; grid-template-columns:minmax(0,1fr) 460px; gap:18px;
+    padding:18px 20px 60px; align-items:start; max-width:1680px; margin:0 auto;
+  }
+  @media (max-width:1180px){ .wrap{grid-template-columns:1fr} }
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:16px 18px 8px; margin-bottom:16px;
+  }
+  .card > h2{
+    font-size:15px; margin:0 0 4px; display:flex; align-items:center; gap:8px;
+  }
+  .card > h2 .num{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:22px; height:22px; border-radius:50%;
+    background:var(--accent); color:#fff; font-size:12px; font-weight:600;
+  }
+  .card > .desc{color:var(--muted); font-size:12.5px; margin:0 0 10px}
+  .row{padding:10px 0; border-top:1px solid #f0f2f5}
+  .row:first-of-type{border-top:0}
+  .lbl{display:block; font-weight:600; font-size:13px; margin-bottom:4px}
+  .key{font-weight:400; color:var(--muted); font-size:11px; margin-left:6px; font-family:Consolas,monospace}
+  .hint{margin:4px 0 0; color:var(--muted); font-size:12px}
+  .hint.warn{color:var(--warn)}
+  input[type=text],input[type=password],input[type=number],select,textarea{
+    width:100%; max-width:520px; padding:6px 8px; border:1px solid var(--line);
+    border-radius:6px; font:inherit; background:#fff; color:var(--text);
+  }
+  input[type=text]:focus,select:focus,textarea:focus{outline:2px solid #cfe3f7; border-color:var(--accent)}
+  textarea{min-height:92px; font-family:Consolas,"Courier New",monospace; font-size:12.5px; max-width:100%; resize:vertical}
+  .chk{display:flex; gap:8px; align-items:flex-start; padding:4px 0}
+  .chk input{margin-top:3px}
+  .chk label{font-size:13px}
+  .chk .hint{margin:2px 0 0}
+  .grid2{display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:2px 18px}
+  .grid3{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:2px 14px}
+  .inline{display:flex; gap:14px; flex-wrap:wrap; align-items:center}
+  .inline label{display:flex; gap:6px; align-items:center; font-size:13px}
+  .muted{color:var(--muted); font-size:12px}
+  aside #panel{position:sticky; top:14px}
+  .btns{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px}
+  button{
+    font:inherit; font-size:13px; padding:8px 14px; border-radius:7px; border:1px solid var(--line);
+    background:#fff; color:var(--text); cursor:pointer;
+  }
+  button:hover{background:#f7f9fc}
+  button.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+  button.primary:hover{background:var(--accent-2)}
+  button.ghost{font-size:12px; padding:4px 10px}
+  .status{font-size:12px; color:var(--ok); min-height:18px; margin-bottom:6px}
+  .status.err{color:var(--warn)}
+  pre#xml{
+    margin:0; background:var(--code); color:#d7e3f4; border-radius:var(--radius);
+    padding:12px 14px; font-family:Consolas,"Courier New",monospace; font-size:11.5px; line-height:1.5;
+    max-height:62vh; overflow:auto; white-space:pre; tab-size:2;
+  }
+  .acc{border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-bottom:10px; background:#fbfcfe}
+  .acc .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px}
+  @media (max-width:760px){ .acc .grid{grid-template-columns:1fr 1fr} }
+  .acc input,.acc select{max-width:100%}
+  .acc .head{display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:12px; color:var(--muted)}
+  .acc .del{padding:2px 8px; font-size:11.5px}
+  .tag{display:inline-block; padding:1px 6px; border-radius:4px; background:#eef4fb; color:var(--accent); font-size:11px}
+  .note{background:#fffbe6; border:1px solid #f2e2a8; border-radius:8px; padding:8px 12px; font-size:12.5px; margin:0 0 12px}
+  ul.plain{margin:4px 0 0 18px; padding:0; font-size:12.5px; color:var(--muted)}
+  footer{padding:0 20px 40px; max-width:1680px; margin:0 auto; color:var(--muted); font-size:12px}
+  footer .legal{
+    margin-top:18px; padding-top:14px; border-top:1px solid var(--line);
+    line-height:1.75;
+  }
+  footer .legal .ai-note{margin:0 0 10px}
+  footer .legal .ai-note b{color:#4a5263}
+  footer .legal .copyright{margin:0; color:#4a5263; font-size:12.5px; letter-spacing:.3px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Windows 无人值守应答文件生成器</h1>
+  <p>生成 autounattend.xml / unattend.xml（Windows 10 / 11 · BIOS 与 UEFI 通用）· 纯前端本地计算，不联网、不上传 · 适用于任意安装介质：U 盘、ISO 解包目录、虚拟机、已装系统 Panther</p>
+</header>
+
+<div class="wrap">
+<main id="form">
+
+  <section class="card" id="sec-basic">
+    <h2><span class="num">1</span> 目标系统与语言</h2>
+    <p class="desc">安装程序语言必须与 install.wim/esd 的语言一致，否则 Setup 会在「产品密钥」页报错。</p>
+    <div class="row">
+      <label class="lbl">处理器架构<span class="key">arch</span></label>
+      <select data-key="arch">
+        <option value="amd64">x64 (amd64)</option>
+        <option value="x86">x86 (32 位)</option>
+        <option value="arm64">ARM64</option>
+      </select>
+    </div>
+    <div class="row">
+      <label class="lbl">Windows 显示语言<span class="key">uiLang</span></label>
+      <select data-key="uiLang"></select>
+      <p class="hint">同时决定 系统区域 与 用户区域 的默认值（可在下方单独覆盖）。</p>
+    </div>
+    <div class="row">
+      <div class="chk"><input type="checkbox" id="c-langInt" data-key="langInteractive"><label for="c-langInt">安装时手动选择语言与键盘，不写入语言设置<span class="hint"> 勾选后不生成 Microsoft-Windows-International-Core 组件。</span></label></div>
+    </div>
+    <div class="row">
+      <div class="grid3">
+        <div><label class="lbl">系统区域 (SystemLocale)<span class="key">systemLocale</span></label><input type="text" data-key="systemLocale" placeholder="zh-CN"></div>
+        <div><label class="lbl">用户区域 (UserLocale)<span class="key">userLocale</span></label><input type="text" data-key="userLocale" placeholder="zh-CN"></div>
+        <div><label class="lbl">输入法 / 键盘 (InputLocale)<span class="key">inputLocale</span></label><input type="text" data-key="inputLocale" placeholder="0804:00000804"></div>
+      </div>
+      <p class="hint">InputLocale 格式为「区域LCID:键盘布局ID」，多键盘用分号分隔，例如 0804:00000804;0409:00000409。</p>
+    </div>
+    <div class="row">
+      <label class="lbl">主目录位置 / 设备区域 (GeoId)<span class="key">geoId</span></label>
+      <select data-key="geoId"></select>
+      <p class="hint">用于「设置 › 时间和语言 › 区域 › 国家或地区」的默认值（Set-WinHomeLocation）。</p>
+    </div>
+  </section>
+
+  <section class="card" id="sec-edition">
+    <h2><span class="num">2</span> 版本、密钥与映像选择</h2>
+    <p class="desc">无人值守能跳过版本选择页的关键就是「产品密钥 + 映像索引/名称」的组合。</p>
+    <div class="row">
+      <label class="lbl">产品密钥方式<span class="key">editionMode</span></label>
+      <div class="inline">
+        <label><input type="radio" name="editionMode" value="generic" data-key="editionMode"> 用通用密钥安装指定版本（不激活）</label>
+        <label><input type="radio" name="editionMode" value="custom" data-key="editionMode"> 自填密钥（会同时用于激活）</label>
+        <label><input type="radio" name="editionMode" value="firmware" data-key="editionMode"> 用主板 BIOS/UEFI 里的密钥</label>
+        <label><input type="radio" name="editionMode" value="interactive" data-key="editionMode"> 安装时手动输入</label>
+      </div>
+    </div>
+    <div class="row" data-if="editionMode=generic">
+      <label class="lbl">要安装的版本<span class="key">edition</span></label>
+      <select data-key="edition"></select>
+      <p class="hint">通用（KMS 客户端）密钥只能装系统、不能激活。</p>
+    </div>
+    <div class="row" data-if="editionMode=custom">
+      <label class="lbl">产品密钥<span class="key">customKey</span></label>
+      <input type="text" data-key="customKey" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" maxlength="29">
+      <p class="hint">格式 XXXXX-XXXXX-XXXXX-XXXXX-XXXXX；会在 windowsPE 阶段用于选版本，并在 specialize 阶段再次写入用于激活。</p>
+    </div>
+    <div class="row" data-if="editionMode=interactive">
+      <p class="hint warn">已选择「安装时手动输入」：将在应答文件中写入占位密钥 00000-00000-00000-00000-00000 并让安装程序显示密钥输入页。</p>
+    </div>
+    <div class="row" data-if="editionMode=firmware">
+      <p class="hint">已选择「BIOS/UEFI 密钥」：不写 Key，安装程序自动读取固件里的数字许可证/密钥（品牌机预装系统用这个）。</p>
+    </div>
+    <div class="row">
+      <label class="lbl">安装哪个映像<span class="key">imageMode</span></label>
+      <div class="inline">
+        <label><input type="radio" name="imageMode" value="edition" data-key="imageMode"> 按版本名（配合上面的版本）</label>
+        <label><input type="radio" name="imageMode" value="index" data-key="imageMode"> 按索引号</label>
+        <label><input type="radio" name="imageMode" value="interactive" data-key="imageMode"> 安装时手动选择</label>
+      </div>
+      <p class="hint">多合一映像（一个 wim 里多个版本）时，选「按索引号」最稳；索引可用 <code>dism /Get-WimInfo /WimFile:install.wim</code> 查。</p>
+    </div>
+    <div class="row" data-if="imageMode=edition">
+      <label class="lbl">映像名称前缀<span class="key">imagePrefix</span></label>
+      <input type="text" data-key="imagePrefix" placeholder="Windows 10">
+      <p class="hint">最终名称 = 前缀 + 空格 + 版本名，例如 <span class="tag">Windows 10 Pro</span>。Win11 映像请改成 Windows 11。</p>
+    </div>
+    <div class="row" data-if="imageMode=index">
+      <label class="lbl">映像索引<span class="key">imageIndex</span></label>
+      <input type="number" data-key="imageIndex" min="1" max="99">
+    </div>
+  </section>
+
+  <section class="card" id="sec-bypass">
+    <h2><span class="num">3</span> Windows 11 硬件要求绕过与联网要求</h2>
+    <p class="desc">只在安装 Windows 11 时需要；装 Windows 10 请全部取消勾选。</p>
+    <div class="row">
+      <div class="chk"><input type="checkbox" id="c-bypass11" data-key="bypass11"><label for="c-bypass11">绕过 Windows 11 硬件检查（TPM 2.0 / Secure Boot / RAM / CPU / 磁盘）<span class="hint"> 写入 HKLM\SYSTEM\Setup\LabConfig 的 Bypass* 键（在 windowsPE 阶段、分区之前执行）。</span></label></div>
+      <div class="chk"><input type="checkbox" id="c-bypassNet" data-key="bypassNetwork"><label for="c-bypassNet">OOBE 阶段允许无网络安装（BypassNRO）<span class="hint"> 写 HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OOBE\BypassNRO=1，Win11 22H2/23H2 有效；24H2 起官方已移除该开关。</span></label></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec-disk">
+    <h2><span class="num">4</span> 磁盘与分区</h2>
+    <p class="desc">自动分区会清空目标磁盘。请核对磁盘号，别把自己要保留的盘写进去。</p>
+    <div class="row">
+      <label class="lbl">分区方式<span class="key">partitionMode</span></label>
+      <div class="inline">
+        <label><input type="radio" name="partitionMode" value="auto" data-key="partitionMode"> 自动分区并格式化整盘</label>
+        <label><input type="radio" name="partitionMode" value="interactive" data-key="partitionMode"> 手动分区（不写磁盘配置）</label>
+      </div>
+    </div>
+    <div class="row" data-if="partitionMode=auto">
+      <div class="grid3">
+        <div><label class="lbl">目标磁盘号<span class="key">diskId</span></label><input type="number" data-key="diskId" min="0" max="9"></div>
+        <div><label class="lbl">分区表<span class="key">layout</span></label>
+          <select data-key="layout">
+            <option value="gpt">GPT（UEFI 启动，推荐）</option>
+            <option value="mbr">MBR（BIOS/Legacy 启动）</option>
+          </select>
+        </div>
+        <div><label class="lbl">系统分区大小 (MB)<span class="key">efiSize</span></label><input type="number" data-key="efiSize" min="100" max="4096"></div>
+      </div>
+      <div class="chk"><input type="checkbox" id="c-recovery" data-key="recoveryOn"><label for="c-recovery">创建恢复分区并保留 Windows RE<span class="hint"> GPT 下是隐藏的 Recovery 分区；不勾选会删除 winre.wim。</span></label></div>
+      <div class="grid3" data-if="recoveryOn">
+        <div><label class="lbl">恢复分区大小 (MB)<span class="key">recoverySize</span></label><input type="number" data-key="recoverySize" min="200" max="8192"></div>
+        <div><label class="lbl">Windows 主分区标签<span class="key">winLabel</span></label><input type="text" data-key="winLabel" maxlength="15"></div>
+      </div>
+      <div class="chk"><input type="checkbox" id="c-wipe" data-key="wipeDisk"><label for="c-wipe">分区前清空整盘（WillWipeDisk）<span class="hint"> 不勾选则仅在已有空间上分区，建议保持勾选。</span></label></div>
+      <p class="hint">GPT 布局：EFI(系统) + MSR(16MB) + 主分区(剩余空间, 盘符 C, NTFS) + Recovery(可选)。<br>MBR 布局：系统分区(活动, 500MB, NTFS) + 主分区(剩余空间, 盘符 C, NTFS)。</p>
+    </div>
+  </section>
+
+  <section class="card" id="sec-name">
+    <h2><span class="num">5</span> 计算机名与时区</h2>
+    <div class="row">
+      <label class="lbl">计算机名<span class="key">nameMode</span></label>
+      <div class="inline">
+        <label><input type="radio" name="nameMode" value="random" data-key="nameMode"> 让 Windows 随机生成（如 DESKTOP-ZFAH8Z2）</label>
+        <label><input type="radio" name="nameMode" value="custom" data-key="nameMode"> 指定</label>
+      </div>
+    </div>
+    <div class="row" data-if="nameMode=custom">
+      <input type="text" data-key="computerName" maxlength="15" placeholder="MYPC">
+      <p class="hint">最多 15 个字符，不能含空格、点、斜杠等，不能与账户同名。</p>
+    </div>
+    <div class="row">
+      <label class="lbl">时区<span class="key">tzMode</span></label>
+      <div class="inline">
+        <label><input type="radio" name="tzMode" value="auto" data-key="tzMode"> 由 Windows 按语言自动决定</label>
+        <label><input type="radio" name="tzMode" value="explicit" data-key="tzMode"> 指定时区</label>
+      </div>
+    </div>
+    <div class="row" data-if="tzMode=explicit">
+      <select data-key="tz"></select>
+      <p class="hint">写入 specialize 阶段的 Microsoft-Windows-Shell-Setup / TimeZone。</p>
+    </div>
+  </section>
+
+  <section class="card" id="sec-users">
+    <h2><span class="num">6</span> 本地账户与自动登录</h2>
+    <p class="desc">至少需要一个管理员账户（或在下面启用内置 Administrator）。账户在 OOBE 前创建，登录时不出现在线账户页。</p>
+    <div class="row">
+      <div class="head" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span class="muted">本地账户列表</span>
+        <button class="ghost" id="addAcc" type="button">+ 添加账户</button>
+      </div>
+      <div id="accList"></div>
+    </div>
+    <div class="row">
+      <label class="lbl">自动登录<span class="key">autoLogon</span></label>
+      <div class="inline">
+        <label><input type="radio" name="autoLogon" value="own" data-key="autoLogon"> 自动登录第一个管理员账户（仅首次）</label>
+        <label><input type="radio" name="autoLogon" value="builtin" data-key="autoLogon"> 启用内置 Administrator 并登录</label>
+        <label><input type="radio" name="autoLogon" value="none" data-key="autoLogon"> 不自动登录</label>
+      </div>
+      <p class="hint">自动登录用于让「首次登录命令 / 用户注册表优化」能自动跑完，跑完即失效（LogonCount=1）。</p>
+    </div>
+    <div class="row" data-if="autoLogon=builtin">
+      <label class="lbl">内置 Administrator 密码<span class="key">builtinPwd</span></label>
+      <input type="password" data-key="builtinPwd" autocomplete="off">
+      <p class="hint">留空表示空密码（不建议）。</p>
+    </div>
+    <div class="row">
+      <div class="chk"><input type="checkbox" id="c-obsc" data-key="obscurePasswords"><label for="c-obsc">密码以 Base64 形式写入（不出现明文）<span class="hint"> 用 UTF-16LE 对「密码+元素名」做 Base64，与主流生成器一致；不勾选则写 PlainText=true 明文。</span></label></div>
+      <div class="chk"><input type="checkbox" id="c-pwnever" data-key="pwNeverExpire"><label for="c-pwnever">密码永不过期<span class="hint"> 在系统阶段执行 net accounts /maxpwage:unlimited（全局策略）。</span></label></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec-oobe">
+    <h2><span class="num">7</span> OOBE 跳过项</h2>
+    <div class="row">
+      <div class="grid2">
+        <div class="chk"><input type="checkbox" id="c-o1" data-key="hideEula"><label for="c-o1">跳过许可协议页</label></div>
+        <div class="chk"><input type="checkbox" id="c-o2" data-key="hideOnline"><label for="c-o2">隐藏「使用 Microsoft 账户登录」</label></div>
+        <div class="chk"><input type="checkbox" id="c-o3" data-key="hideLocal"><label for="c-o3">隐藏本地账户创建页（已预建账户时用）</label></div>
+        <div class="chk"><input type="checkbox" id="c-o4" data-key="hideWireless"><label for="c-o4">跳过 Wi-Fi 连接页</label></div>
+        <div class="chk"><input type="checkbox" id="c-o5" data-key="protectYourPC"><label for="c-o5">关闭隐私/体验共享设置页（ProtectYourPC=3）</label></div>
+        <div class="chk"><input type="checkbox" id="c-o6" data-key="hideOEM"><label for="c-o6">隐藏 OEM 注册页</label></div>
+      </div>
+      <p class="hint">全部勾选即「一路自动进桌面」。注意：无网络、无账户的彻底跳过仍取决于 Windows 版本，必要时配合第 3 节的 BypassNRO。</p>
+    </div>
+  </section>
+
+  <section class="card" id="sec-optimize">
+    <h2><span class="num">8</span> 系统级优化（HKLM，specialize 阶段执行）</h2>
+    <p class="desc">以 SYSTEM 身份在进入 OOBE 前用 reg.exe 写入，对所有用户生效。</p>
+    <div class="row"><div class="grid2" id="sysTweaks"></div></div>
+  </section>
+
+  <section class="card" id="sec-explorer">
+    <h2><span class="num">9</span> 资源管理器、任务栏与界面</h2>
+    <p class="desc">这些是 HKCU 项，写入的是「首次自动登录的那个账户」的配置。</p>
+    <div class="row">
+      <label class="lbl">资源管理器中的隐藏文件<span class="key">hideFiles</span></label>
+      <div class="inline">
+        <label><input type="radio" name="hideFiles" value="default" data-key="hideFiles"> 系统默认（不显示隐藏文件）</label>
+        <label><input type="radio" name="hideFiles" value="hiddensystem" data-key="hideFiles"> 显示隐藏文件，但隐藏受保护的系统文件</label>
+        <label><input type="radio" name="hideFiles" value="all" data-key="hideFiles"> 显示所有文件（含受保护系统文件）</label>
+      </div>
+    </div>
+    <div class="row">
+      <label class="lbl">任务栏搜索框<span class="key">taskbarSearch</span></label>
+      <div class="inline">
+        <label><input type="radio" name="taskbarSearch" value="box" data-key="taskbarSearch"> 搜索框</label>
+        <label><input type="radio" name="taskbarSearch" value="label" data-key="taskbarSearch"> 图标+文字</label>
+        <label><input type="radio" name="taskbarSearch" value="icon" data-key="taskbarSearch"> 仅图标</label>
+        <label><input type="radio" name="taskbarSearch" value="hide" data-key="taskbarSearch"> 隐藏</label>
+      </div>
+    </div>
+    <div class="row"><div class="grid2" id="userTweaks"></div></div>
+  </section>
+
+  <section class="card" id="sec-appearance">
+    <h2><span class="num">10</span> 外观主题</h2>
+    <div class="row">
+      <label class="lbl">配色模式<span class="key">colorMode</span></label>
+      <div class="inline">
+        <label><input type="radio" name="colorMode" value="default" data-key="colorMode"> 系统默认</label>
+        <label><input type="radio" name="colorMode" value="custom" data-key="colorMode"> 自定义</label>
+      </div>
+    </div>
+    <div class="row" data-if="colorMode=custom">
+      <div class="grid3">
+        <div><label class="lbl">Windows 模式<span class="key">sysTheme</span></label>
+          <select data-key="sysTheme"><option value="0">深色</option><option value="1">浅色</option></select>
+        </div>
+        <div><label class="lbl">应用模式<span class="key">appsTheme</span></label>
+          <select data-key="appsTheme"><option value="0">深色</option><option value="1">浅色</option></select>
+        </div>
+        <div><label class="lbl">强调色<span class="key">accentColor</span></label>
+          <input type="text" data-key="accentColor" placeholder="#0078d4" maxlength="7">
+        </div>
+      </div>
+      <div class="chk"><input type="checkbox" id="c-trans" data-key="transparency"><label for="c-trans">启用透明效果</label></div>
+      <div class="chk"><input type="checkbox" id="c-accentStart" data-key="accentOnStart"><label for="c-accentStart">在开始菜单和任务栏显示强调色</label></div>
+      <div class="chk"><input type="checkbox" id="c-accentBorder" data-key="accentOnBorders"><label for="c-accentBorder">在标题栏和窗口边框显示强调色</label></div>
+    </div>
+    <div class="row">
+      <label class="lbl">桌面背景<span class="key">wallpaperMode</span></label>
+      <div class="inline">
+        <label><input type="radio" name="wallpaperMode" value="default" data-key="wallpaperMode"> 默认壁纸</label>
+        <label><input type="radio" name="wallpaperMode" value="color" data-key="wallpaperMode"> 纯色背景</label>
+      </div>
+    </div>
+    <div class="row" data-if="wallpaperMode=color">
+      <label class="lbl">背景颜色<span class="key">wallpaperColor</span></label>
+      <input type="text" data-key="wallpaperColor" placeholder="#1e2a38" maxlength="7">
+    </div>
+    <div class="row">
+      <div class="chk"><input type="checkbox" id="c-nolock" data-key="noLockScreen"><label for="c-nolock">关闭锁屏界面（NoLockScreen）</label></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec-bloat">
+    <h2><span class="num">11</span> 精简：预装应用与可选功能</h2>
+    <p class="desc">在 specialize 阶段用 Remove-AppxProvisionedPackage 移除「预配」包，对所有新用户生效；已装到当前映像的要等首次登录后再清。</p>
+    <div class="row">
+      <div class="head" style="display:flex;gap:10px;align-items:center;margin-bottom:6px">
+        <button class="ghost" type="button" id="appsAll">全选</button>
+        <button class="ghost" type="button" id="appsNone">全不选</button>
+        <span class="muted">预装应用（勾选 = 移除）</span>
+      </div>
+      <div class="grid3" id="appList"></div>
+    </div>
+    <div class="row">
+      <label class="lbl">Windows 可选功能</label>
+      <div class="grid2" id="featList"></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec-scripts">
+    <h2><span class="num">12</span> 自定义脚本</h2>
+    <div class="row">
+      <label class="lbl">系统阶段命令（specialize · SYSTEM 身份 · 每行一条）<span class="key">sysScripts</span></label>
+      <textarea data-key="sysScripts" placeholder="reg.exe add &quot;HKLM\SOFTWARE\Contoso&quot; /v Installed /t REG_DWORD /d 1 /f&#10;powershell.exe -NoProfile -Command &quot;...&quot;"></textarea>
+      <p class="hint">写入 Microsoft-Windows-Deployment / RunSynchronous；用户账户尚未创建，适合装驱动、改 HKLM。</p>
+    </div>
+    <div class="row">
+      <label class="lbl">首次登录命令（oobeSystem · 首个管理员账户登录后运行 · 每行一条）<span class="key">firstScripts</span></label>
+      <textarea data-key="firstScripts" placeholder="powershell.exe -NoProfile -Command &quot;Set-ExecutionPolicy RemoteSigned -Force&quot;&#10;cmd.exe /c echo hello &gt; C:\logon.txt"></textarea>
+      <p class="hint">写入 Microsoft-Windows-Shell-Setup / FirstLogonCommands；等最后一条跑完才进桌面（默认 30 分钟超时）。</p>
+    </div>
+  </section>
+
+  <section class="card" id="sec-output">
+    <h2><span class="num">13</span> 输出与投放</h2>
+    <p class="desc">生成的应答文件可用于任意 Windows 10/11 安装介质，不依赖任何特定工具。</p>
+    <div class="row">
+      <label class="lbl">生成哪个文件<span class="key">fileName</span></label>
+      <div class="inline">
+        <label><input type="radio" name="fileName" value="autounattend.xml" data-key="fileName"> autounattend.xml</label>
+        <span class="muted">放 U 盘 / ISO 根目录，安装程序自动读取</span>
+      </div>
+      <div class="inline">
+        <label><input type="radio" name="fileName" value="unattend.xml" data-key="fileName"> unattend.xml</label>
+        <span class="muted">放 C:\Windows\Panther\ 下（自动去掉 windowsPE 段）</span>
+      </div>
+      <div class="inline">
+        <label><input type="radio" name="fileName" value="notautounattend.xml" data-key="fileName"> notautounattend.xml</label>
+        <span class="muted">不自动生效，配合 setup.exe /Unattend: 使用</span>
+      </div>
+      <p class="hint">三种文件内容相同（unattend.xml 去掉 windowsPE 段），区别只在文件名与投放位置。</p>
+    </div>
+    <div class="row">
+      <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+        <tbody>
+        <tr><td style="padding:4px 10px 4px 0;white-space:nowrap;vertical-align:top"><b>U 盘安装</b></td><td style="padding:4px 0">把 autounattend.xml 放在 U 盘<b>根目录</b>（与 setup.exe 同层），从 U 盘启动即自动读取。</td></tr>
+        <tr><td style="padding:4px 10px 4px 0;white-space:nowrap;vertical-align:top"><b>ISO / 光盘</b></td><td style="padding:4px 0">放进解包后的 ISO 根目录再重新打包；也可以在虚拟机里用第二个 U 盘 / 软盘镜像投放。</td></tr>
+        <tr><td style="padding:4px 10px 4px 0;white-space:nowrap;vertical-align:top"><b>虚拟机</b></td><td style="padding:4px 0">VMware / VirtualBox / Hyper-V：把 autounattend.xml 放到 U 盘镜像或 ISO 根目录；Hyper-V 还可用软盘（.vfd）。</td></tr>
+        <tr><td style="padding:4px 10px 4px 0;white-space:nowrap;vertical-align:top"><b>已装系统 / sysprep</b></td><td style="padding:4px 0">用 unattend.xml 放到 <b>C:\Windows\Panther\unattend.xml</b>，或 sysprep 的 /unattend: 参数。</td></tr>
+        <tr><td style="padding:4px 10px 4px 0;white-space:nowrap;vertical-align:top"><b>手动指定</b></td><td style="padding:4px 0"><code>setup.exe /Unattend:D:\notautounattend.xml</code>（文件名随意）。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="row">
+      <p class="hint">右侧「保存到文件夹…」选目录后会自动识别：U 盘根目录、解包后的 ISO 根目录（含 sources、bootmgr）、含 Setup\sources 的目录；浏览器不支持直接写文件时自动降级为下载。<br>
+      「下载部署包 (zip)」把 XML、setup-unattend.cmd（自动投放/调用 setup）、使用说明.txt 打成一个压缩包。</p>
+    </div>
+  </section>
+
+</main>
+
+<aside>
+  <div id="panel">
+    <div class="btns">
+      <button class="primary" id="btnDownload" type="button">下载 XML</button>
+      <button id="btnZip" type="button">下载部署包 (zip)</button>
+      <button id="btnWrite" type="button">保存到文件夹…</button>
+      <button id="btnCopy" type="button">复制</button>
+      <button id="btnReset" type="button">重置</button>
+    </div>
+    <div class="status" id="status"></div>
+    <pre id="xml"></pre>
+  </div>
+</aside>
+</div>
+
+<footer>
+  生成结果为标准 <code>unattend.xml</code> 语法（Windows 10 1809+ / Windows 11 通用）。本页是零依赖单文件：可直接部署为静态网站、离线双击打开，或用 iframe 嵌入其他程序。配置保存在浏览器本地存储中（不可用时自动退化为不保存）。
+  <div class="legal">
+    <p class="ai-note"><b>AI 生成声明：</b>本页的界面文案、脚本与应答文件生成逻辑由人工智能（AI）辅助编写，并已通过自动化校验；但 AI 生成内容仍可能存在错误、遗漏，或与特定 Windows 版本的实际行为不一致。应答文件会执行分区、建账户、改注册表等操作，请在使用前自行核对生成的内容，并在测试环境中验证后再用于生产。<br>本页按“现状”提供，不附带任何明示或暗示的担保；因使用本页及其生成结果所产生的任何直接或间接后果，由使用者自行承担。</p>
+    <p class="copyright">Copyright AZPEP 2026</p>
+  </div>
+</footer>
+
+<script>
+'use strict';
+/* ============================================================
+   Windows 无人值守应答文件生成器 (单文件 / 纯本地)
+   ============================================================ */
+const BS = String.fromCharCode(92);
+const NL = String.fromCharCode(10);
+const rg = function(s){ return s.split('/').join(BS); };
+
+/* ---------- 数据表 ---------- */
+const LANGS = [
+  {v:'zh-CN', n:'中文 (简体) - 中国', i:'0804:00000804', g:'45',  tz:'China Standard Time'},
+  {v:'zh-TW', n:'中文 (繁体) - 台湾', i:'0404:00000404', g:'158', tz:'Taipei Standard Time'},
+  {v:'en-US', n:'English (United States)', i:'0409:00000409', g:'244', tz:'Pacific Standard Time'},
+  {v:'en-GB', n:'English (United Kingdom)', i:'0809:00000809', g:'242', tz:'GMT Standard Time'},
+  {v:'ja-JP', n:'日本語 (日本)', i:'0411:00000411', g:'122', tz:'Tokyo Standard Time'},
+  {v:'ko-KR', n:'한국어 (한국)', i:'0412:00000412', g:'134', tz:'Korea Standard Time'},
+  {v:'de-DE', n:'Deutsch (Deutschland)', i:'0407:00000407', g:'94',  tz:'W. Europe Standard Time'},
+  {v:'fr-FR', n:'Français (France)', i:'040c:0000040c', g:'84',  tz:'Romance Standard Time'},
+  {v:'es-ES', n:'Español (España)', i:'0c0a:0000040a', g:'217', tz:'Romance Standard Time'},
+  {v:'ru-RU', n:'Русский (Россия)', i:'0419:00000419', g:'203', tz:'Russian Standard Time'},
+  {v:'pt-BR', n:'Português (Brasil)', i:'0416:00000416', g:'30',  tz:'E. South America Standard Time'},
+  {v:'it-IT', n:'Italiano (Italia)', i:'0410:00000410', g:'118', tz:'W. Europe Standard Time'},
+  {v:'nl-NL', n:'Nederlands (Nederland)', i:'0413:00000413', g:'176', tz:'W. Europe Standard Time'},
+  {v:'pl-PL', n:'Polski (Polska)', i:'0415:00000415', g:'191', tz:'Central European Standard Time'},
+  {v:'tr-TR', n:'Türkçe (Türkiye)', i:'041f:0000041f', g:'235', tz:'Turkey Standard Time'},
+  {v:'th-TH', n:'ไทย (ไทย)', i:'041e:0000041e', g:'221', tz:'SE Asia Standard Time'},
+  {v:'vi-VN', n:'Tiếng Việt (Việt Nam)', i:'042a:0000042a', g:'237', tz:'SE Asia Standard Time'},
+  {v:'uk-UA', n:'Українська (Україна)', i:'0422:00000422', g:'241', tz:'FLE Standard Time'}
+];
+const GEOS = [
+  {v:'45',  n:'中国 (45)'}, {v:'104', n:'香港特别行政区 (104)'}, {v:'158', n:'台湾 (158)'},
+  {v:'151', n:'澳门 (151)'}, {v:'215', n:'新加坡 (215)'}, {v:'122', n:'日本 (122)'},
+  {v:'134', n:'韩国 (134)'}, {v:'244', n:'美国 (244)'}, {v:'39',  n:'加拿大 (39)'},
+  {v:'242', n:'英国 (242)'}, {v:'94',  n:'德国 (94)'}, {v:'84',  n:'法国 (84)'},
+  {v:'12',  n:'澳大利亚 (12)'}, {v:'203', n:'俄罗斯 (203)'}, {v:'217', n:'西班牙 (217)'},
+  {v:'118', n:'意大利 (118)'}, {v:'191', n:'波兰 (191)'}, {v:'30',  n:'巴西 (30)'}
+];
+const EDITIONS = [
+  {v:'pro', n:'Pro (专业版)', key:'VK7JG-NPHTM-C97JM-9MPGT-3V66T', name:'Pro'},
+  {v:'home', n:'Home (家庭版)', key:'YTMG3-N6DKC-DKB77-7M9GH-8HVX7', name:'Home'},
+  {v:'home_n', n:'Home N', key:'4CPRK-NM3K3-X6XXQ-RXX86-WXCHW', name:'Home N'},
+  {v:'home_single', n:'Home Single Language (家庭单语言版)', key:'BT79Q-G7N6G-PGBYW-4YWX6-6F4BT', name:'Home Single Language'},
+  {v:'education', n:'Education (教育版)', key:'YNMGQ-8RYV3-4PGQ3-C8XTP-7CFBY', name:'Education'},
+  {v:'education_n', n:'Education N', key:'84NGF-MHBT6-FXBX8-QWJK7-DRR8H', name:'Education N'},
+  {v:'pro_n', n:'Pro N', key:'2B87N-8KFHP-DKV6R-Y2C8J-PKCKT', name:'Pro N'},
+  {v:'pro_education', n:'Pro Education (专业教育版)', key:'8PTT6-RNW4C-6V7J2-C2D3X-MHBPB', name:'Pro Education'},
+  {v:'pro_education_n', n:'Pro Education N', key:'GJTYN-HDMQY-FRR76-HVGC7-QPF8P', name:'Pro Education N'},
+  {v:'pro_workstations', n:'Pro for Workstations (专业工作站版)', key:'DXG7C-N36C4-C4HTG-X4T3X-2YV77', name:'Pro for Workstations'},
+  {v:'pro_workstations_n', n:'Pro N for Workstations', key:'WYPNQ-8C467-V2W6J-TX4WX-WT2RQ', name:'Pro N for Workstations'},
+  {v:'enterprise', n:'Enterprise (企业版)', key:'XGVPP-NMH47-7TTHJ-W3FW7-8HV2C', name:'Enterprise'},
+  {v:'enterprise_n', n:'Enterprise N', key:'WGGHN-J84D6-QYCPR-T7PJ7-X766F', name:'Enterprise N'}
+];
+const ZONES = [
+  ['China Standard Time','(UTC+08:00) 北京，重庆，香港，乌鲁木齐'],
+  ['Taipei Standard Time','(UTC+08:00) 台北'],
+  ['Tokyo Standard Time','(UTC+09:00) 大阪，札幌，东京'],
+  ['Korea Standard Time','(UTC+09:00) 首尔'],
+  ['Singapore Standard Time','(UTC+08:00) 吉隆坡，新加坡'],
+  ['SE Asia Standard Time','(UTC+07:00) 曼谷，河内，雅加达'],
+  ['India Standard Time','(UTC+05:30) 钦奈，加尔各答，孟买，新德里'],
+  ['Arabian Standard Time','(UTC+04:00) 阿布扎比，马斯喀特'],
+  ['Russian Standard Time','(UTC+03:00) 莫斯科，圣彼得堡'],
+  ['UTC','(UTC) 协调世界时'],
+  ['GMT Standard Time','(UTC+00:00) 伦敦'],
+  ['W. Europe Standard Time','(UTC+01:00) 阿姆斯特丹，柏林，伯尔尼，巴黎'],
+  ['Central Europe Standard Time','(UTC+01:00) 布达佩斯，布拉格，华沙'],
+  ['Romance Standard Time','(UTC+01:00) 布鲁塞尔，哥本哈根，马德里，巴黎'],
+  ['E. Europe Standard Time','(UTC+02:00) 基希讷乌'],
+  ['FLE Standard Time','(UTC+02:00) 基辅，里加，索非亚，塔林，维尔纽斯'],
+  ['Turkey Standard Time','(UTC+03:00) 伊斯坦布尔'],
+  ['Israel Standard Time','(UTC+02:00) 耶路撒冷'],
+  ['AUS Eastern Standard Time','(UTC+10:00) 堪培拉，墨尔本，悉尼'],
+  ['New Zealand Standard Time','(UTC+12:00) 奥克兰，惠灵顿'],
+  ['Eastern Standard Time','(UTC-05:00) 切瓦克，纽约，华盛顿'],
+  ['Central Standard Time','(UTC-06:00) 芝加哥，达拉斯'],
+  ['Mountain Standard Time','(UTC-07:00) 丹佛'],
+  ['Pacific Standard Time','(UTC-08:00) 洛杉矶，西雅图'],
+  ['Alaskan Standard Time','(UTC-09:00) 安克雷奇'],
+  ['Hawaiian Standard Time','(UTC-10:00) 檀香山'],
+  ['Atlantic Standard Time','(UTC-04:00) 大西洋时间（加拿大）'],
+  ['E. South America Standard Time','(UTC-03:00) 巴西利亚'],
+  ['Argentina Standard Time','(UTC-03:00) 布宜诺斯艾利斯'],
+  ['SA Pacific Standard Time','(UTC-05:00) 波哥大，利马']
+];
+const APPS = [
+  {id:'Microsoft.Microsoft3DViewer', n:'3D 查看器'},
+  {id:'Microsoft.BingSearch', n:'必应搜索'},
+  {id:'Microsoft.WindowsCalculator', n:'计算器'},
+  {id:'Microsoft.WindowsCamera', n:'相机'},
+  {id:'Clipchamp.Clipchamp', n:'Clipchamp 视频编辑器'},
+  {id:'Microsoft.WindowsAlarms', n:'时钟 / 闹钟'},
+  {id:'Microsoft.Copilot', n:'Copilot'},
+  {id:'Microsoft.549981C3F5F10', n:'Cortana'},
+  {id:'Microsoft.Windows.DevHome', n:'开发人员主页'},
+  {id:'Microsoft.WindowsFeedbackHub', n:'反馈中心'},
+  {id:'Microsoft.GetHelp', n:'获取帮助'},
+  {id:'Microsoft.MSPaint', n:'画图 3D'},
+  {id:'Microsoft.WindowsMaps', n:'地图'},
+  {id:'microsoft.windowscommunicationsapps', n:'邮件和日历'},
+  {id:'Microsoft.ZuneMusic', n:'媒体播放器 (现代)'},
+  {id:'Microsoft.ZuneVideo', n:'电影和电视'},
+  {id:'Microsoft.BingNews', n:'新闻'},
+  {id:'Microsoft.WindowsNotepad', n:'记事本'},
+  {id:'Microsoft.MicrosoftOfficeHub', n:'Office 365 中心'},
+  {id:'Microsoft.Office.OneNote', n:'OneNote'},
+  {id:'Microsoft.Paint', n:'画图 (Win11)'},
+  {id:'Microsoft.People', n:'人脉'},
+  {id:'Microsoft.Windows.Photos', n:'照片'},
+  {id:'Microsoft.PowerAutomateDesktop', n:'Power Automate'},
+  {id:'Microsoft.QuickAssist', n:'快速助手'},
+  {id:'Microsoft.RemoteDesktop', n:'远程桌面客户端'},
+  {id:'Microsoft.SkypeApp', n:'Skype'},
+  {id:'Microsoft.ScreenSketch', n:'截图工具'},
+  {id:'Microsoft.MicrosoftSolitaireCollection', n:'纸牌'},
+  {id:'Microsoft.MicrosoftStickyNotes', n:'便笺'},
+  {id:'MicrosoftTeams', n:'Teams'},
+  {id:'Microsoft.Getstarted', n:'提示'},
+  {id:'Microsoft.Todos', n:'待办'},
+  {id:'Microsoft.WindowsSoundRecorder', n:'录音机'},
+  {id:'Microsoft.BingWeather', n:'天气'},
+  {id:'Microsoft.WindowsTerminal', n:'Windows 终端'},
+  {id:'Microsoft.Xbox', n:'Xbox (全部组件)'},
+  {id:'Microsoft.YourPhone', n:'手机连接'},
+  {id:'Microsoft.WindowsStore', n:'Microsoft Store 商店'}
+];
+const FEATS = [
+  {id:'ie',   n:'移除 Internet Explorer 11', cmd:'dism.exe /Online /Disable-Feature /FeatureName:Internet-Explorer-Optional-amd64 /NoRestart /Quiet'},
+  {id:'ps2',  n:'移除 PowerShell 2.0 引擎',  cmd:'dism.exe /Online /Disable-Feature /FeatureName:MicrosoftWindowsPowerShellV2Root /NoRestart /Quiet'}
+];
+
+/* ---------- 注册表优化项 ---------- */
+function rv(key, name, type, val, quote){
+  return 'reg.exe add "' + rg(key) + '" /v ' + name + ' /t ' + type + ' /d ' +
+         (quote ? '"' + val + '"' : val) + ' /f';
+}
+const SYS_TWEAKS = [
+  {id:'telemetry', n:'禁用遥测数据收集', h:'AllowTelemetry=0（策略键，企业版/专业版生效）',
+   cmds:[rv('HKLM/SOFTWARE/Policies/Microsoft/Windows/DataCollection','AllowTelemetry','REG_DWORD',0)]},
+  {id:'updates', n:'禁用 Windows 自动更新', h:'NoAutoUpdate=1 且不自动重启（策略键）',
+   cmds:[rv('HKLM/SOFTWARE/Policies/Microsoft/Windows/WindowsUpdate/AU','NoAutoUpdate','REG_DWORD',1),
+         rv('HKLM/SOFTWARE/Policies/Microsoft/Windows/WindowsUpdate/AU','NoAutoRebootWithLoggedOnUsers','REG_DWORD',1)]},
+  {id:'defender', n:'禁用 Windows Defender 实时保护', h:'DisableAntiSpyware + DisableRealtimeMonitoring（家庭版可能被忽略）',
+   cmds:[rv('HKLM/SOFTWARE/Policies/Microsoft/Windows Defender','DisableAntiSpyware','REG_DWORD',1),
+         rv('HKLM/SOFTWARE/Policies/Microsoft/Windows Defender/Real-Time Protection','DisableRealtimeMonitoring','REG_DWORD',1)]},
+  {id:'cortana', n:'禁用 Cortana', h:'AllowCortana=0',
+   cmds:[rv('HKLM/SOFTWARE/Policies/Microsoft/Windows/Windows Search','AllowCortana','REG_DWORD',0)]},
+  {id:'searchsvc', n:'禁用 Windows Search 索引服务', h:'WSearch 服务启动类型=4（禁用）',
+   cmds:[rv('HKLM/SYSTEM/CurrentControlSet/Services/WSearch','Start','REG_DWORD',4)]},
+  {id:'uac', n:'关闭 UAC 用户账户控制', h:'EnableLUA=0（需重启生效，降低安全性）',
+   cmds:[rv('HKLM/SOFTWARE/Microsoft/Windows/CurrentVersion/Policies/System','EnableLUA','REG_DWORD',0)]},
+  {id:'smartscreen', n:'禁用 SmartScreen 筛选器', h:'EnableSmartScreen=0',
+   cmds:[rv('HKLM/SOFTWARE/Policies/Microsoft/Windows/System','EnableSmartScreen','REG_DWORD',0)]},
+  {id:'faststartup', n:'禁用快速启动', h:'HiberbootEnabled=0',
+   cmds:[rv('HKLM/SYSTEM/CurrentControlSet/Control/Session Manager/Power','HiberbootEnabled','REG_DWORD',0)]},
+  {id:'sysrestore', n:'禁用系统还原', h:'DisableSR=1',
+   cmds:[rv('HKLM/SOFTWARE/Microsoft/Windows NT/CurrentVersion/SystemRestore','DisableSR','REG_DWORD',1)]},
+  {id:'dot3', n:'禁用 8.3 短文件名', h:'NtfsDisable8dot3NameCreation=1',
+   cmds:[rv('HKLM/SYSTEM/CurrentControlSet/Control/FileSystem','NtfsDisable8dot3NameCreation','REG_DWORD',1)]},
+  {id:'lastaccess', n:'禁用「上次访问时间」更新', h:'NtfsDisableLastAccessUpdate=1',
+   cmds:[rv('HKLM/SYSTEM/CurrentControlSet/Control/FileSystem','NtfsDisableLastAccessUpdate','REG_DWORD',1)]},
+  {id:'longpaths', n:'启用 Win32 长路径（>260 字符）', h:'LongPathsEnabled=1',
+   cmds:[rv('HKLM/SYSTEM/CurrentControlSet/Control/FileSystem','LongPathsEnabled','REG_DWORD',1)]},
+  {id:'enconly', n:'禁止自动设备加密 / BitLocker', h:'PreventDeviceEncryption=1',
+   cmds:[rv('HKLM/SYSTEM/CurrentControlSet/Control/BitLocker','PreventDeviceEncryption','REG_DWORD',1)]},
+  {id:'copilot', n:'禁用 Windows Copilot', h:'TurnOffWindowsCopilot=1（策略键）',
+   cmds:[rv('HKLM/SOFTWARE/Policies/Microsoft/Windows/WindowsCopilot','TurnOffWindowsCopilot','REG_DWORD',1)]},
+  {id:'consumer', n:'禁用「推荐的消费者功能」（自动装推广应用）', h:'DisableWindowsConsumerFeatures=1',
+   cmds:[rv('HKLM/SOFTWARE/Policies/Microsoft/Windows/CloudContent','DisableWindowsConsumerFeatures','REG_DWORD',1)]},
+  {id:'onedrive', n:'阻止 OneDrive 同步（不卸载）', h:'DisableFileSyncNGSC=1',
+   cmds:[rv('HKLM/SOFTWARE/Policies/Microsoft/Windows/OneDrive','DisableFileSyncNGSC','REG_DWORD',1)]},
+  {id:'nolockscreen', n:'关闭锁屏界面', h:'NoLockScreen=1（策略键）',
+   cmds:[rv('HKLM/SOFTWARE/Policies/Microsoft/Windows/Personalization','NoLockScreen','REG_DWORD',1)]}
+];
+const USER_TWEAKS = [
+  {id:'showext', n:'显示文件扩展名', h:'HideFileExt=0',
+   cmds:[rv('HKCU/Software/Microsoft/Windows/CurrentVersion/Explorer/Advanced','HideFileExt','REG_DWORD',0)]},
+  {id:'classicmenu', n:'恢复经典右键菜单（Win11）', h:'注册 CLSID {86ca1aa0-...} 空 InprocServer32',
+   cmds:['reg.exe add "' + rg('HKCU/Software/Classes/CLSID/{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}/InprocServer32') + '" /ve /f']},
+  {id:'launchpc', n:'资源管理器打开「此电脑」而不是「快速访问」', h:'LaunchTo=1',
+   cmds:[rv('HKCU/Software/Microsoft/Windows/CurrentVersion/Explorer/Advanced','LaunchTo','REG_DWORD',1)]},
+  {id:'widgets', n:'隐藏任务栏「小组件」按钮', h:'TaskbarDa=0',
+   cmds:[rv('HKCU/Software/Microsoft/Windows/CurrentVersion/Explorer/Advanced','TaskbarDa','REG_DWORD',0)]},
+  {id:'bing', n:'关闭开始菜单/搜索中的必应联网搜索', h:'BingSearchEnabled=0, CortanaConsent=0',
+   cmds:[rv('HKCU/SOFTWARE/Microsoft/Windows/CurrentVersion/Search','BingSearchEnabled','REG_DWORD',0),
+         rv('HKCU/SOFTWARE/Microsoft/Windows/CurrentVersion/Search','CortanaConsent','REG_DWORD',0)]},
+  {id:'suggest', n:'关闭「为你推荐 / 应用建议」', h:'ContentDeliveryManager 一组开关',
+   cmds:[rv('HKCU/SOFTWARE/Microsoft/Windows/CurrentVersion/ContentDeliveryManager','SystemPaneSuggestionsEnabled','REG_DWORD',0),
+         rv('HKCU/SOFTWARE/Microsoft/Windows/CurrentVersion/ContentDeliveryManager','SubscribedContent-338388Enabled','REG_DWORD',0),
+         rv('HKCU/SOFTWARE/Microsoft/Windows/CurrentVersion/ContentDeliveryManager','SilentInstalledAppsEnabled','REG_DWORD',0),
+         rv('HKCU/SOFTWARE/Microsoft/Windows/CurrentVersion/ContentDeliveryManager','PreInstalledAppsEnabled','REG_DWORD',0)]},
+  {id:'stickykeys', n:'禁用粘滞键快捷键（按 Shift 5 次）', h:'StickyKeys Flags=506',
+   cmds:[rv('HKCU/Control Panel/Accessibility/StickyKeys','Flags','REG_SZ','506',true)]},
+  {id:'mouseaccel', n:'关闭鼠标指针精度增强', h:'MouseSpeed=0',
+   cmds:[rv('HKCU/Control Panel/Mouse','MouseSpeed','REG_SZ','0',true),
+         rv('HKCU/Control Panel/Mouse','MouseThreshold1','REG_SZ','0',true),
+         rv('HKCU/Control Panel/Mouse','MouseThreshold2','REG_SZ','0',true)]},
+  {id:'trayall', n:'任务栏通知区显示所有图标', h:'EnableAutoTray=0',
+   cmds:[rv('HKCU/SOFTWARE/Microsoft/Windows/CurrentVersion/Explorer','EnableAutoTray','REG_DWORD',0)]}
+];
+
+/* ---------- 默认配置 ---------- */
+function defaults(){
+  return {
+    arch:'amd64', uiLang:'zh-CN', langInteractive:false, systemLocale:'zh-CN', userLocale:'zh-CN',
+    inputLocale:'0804:00000804', geoId:'45',
+    editionMode:'generic', edition:'pro', customKey:'', imageMode:'edition', imagePrefix:'Windows 10', imageIndex:1,
+    bypass11:true, bypassNetwork:true,
+    partitionMode:'auto', diskId:0, layout:'gpt', efiSize:100, recoveryOn:true, recoverySize:500,
+    winLabel:'Windows', wipeDisk:true,
+    nameMode:'random', computerName:'WINPC', tzMode:'explicit', tz:'China Standard Time',
+    accounts:[{name:'User', display:'', password:'', group:'Administrators'}],
+    autoLogon:'own', builtinPwd:'', obscurePasswords:true, pwNeverExpire:true,
+    hideEula:true, hideOnline:true, hideLocal:true, hideWireless:true, protectYourPC:true, hideOEM:true,
+    hideFiles:'default', taskbarSearch:'box',
+    colorMode:'default', sysTheme:'0', appsTheme:'0', accentColor:'#0078d4', transparency:true,
+    accentOnStart:true, accentOnBorders:true, wallpaperMode:'default', wallpaperColor:'#1e2a38',
+    sys:{}, user:{}, apps:{}, feats:{},
+    sysScripts:'', firstScripts:'', fileName:'autounattend.xml'
+  };
+}
+const STORE_KEY = 'unattend-generator-v1';
+let S = defaults();
+try {
+  const raw = localStorage.getItem(STORE_KEY);
+  if (raw) {
+    const saved = JSON.parse(raw);
+    const d = defaults();
+    for (const k in d) { if (k in saved) d[k] = saved[k]; }
+    S = d;
+  }
+} catch (e) { /* 忽略本地存储异常 */ }
+function save(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) {} }
+
+/* ---------- 小工具 ---------- */
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function escA(s){ return esc(s).replace(/"/g,'&quot;'); }
+function lines(s){
+  return String(s || '').split(NL).map(function(x){ return x.split(String.fromCharCode(13)).join(''); })
+    .map(function(x){ return x.trim(); }).filter(function(x){ return x.length > 0; });
+}
+function b64utf16(str){
+  const codes = [];
+  for (let i = 0; i < str.length; i++) {
+    const c = str.charCodeAt(i);
+    codes.push(String.fromCharCode(c & 255, (c >> 8) & 255));
+  }
+  return btoa(codes.join(''));
+}
+function isHexColor(v){ return /^#[0-9a-fA-F]{6}$/.test(String(v || '')); }
+function editionObj(){
+  const id = S.edition;
+  for (let i = 0; i < EDITIONS.length; i++) if (EDITIONS[i].v === id) return EDITIONS[i];
+  return EDITIONS[0];
+}
+function langObj(){
+  for (let i = 0; i < LANGS.length; i++) if (LANGS[i].v === S.uiLang) return LANGS[i];
+  return LANGS[0];
+}
+function admins(){
+  return S.accounts.filter(function(a){ return a.group === 'Administrators' && a.name; });
+}
+function firstAdmin(){
+  const a = admins();
+  return a.length ? a[0] : null;
+}
+
+/* ---------- 校验 ---------- */
+function validate(){
+  const errs = [];
+  if (S.editionMode === 'custom' && !/^[A-Za-z0-9]{5}(-[A-Za-z0-9]{5}){4}$/.test(S.customKey || ''))
+    errs.push('自填产品密钥格式不对（应为 XXXXX-XXXXX-XXXXX-XXXXX-XXXXX）');
+  if (S.accounts.length === 0 && S.autoLogon !== 'builtin')
+    errs.push('至少要有一个本地账户');
+  if (admins().length === 0 && S.autoLogon !== 'builtin')
+    errs.push('至少要有一个 Administrators 组账户，或把自动登录设为「启用内置 Administrator」');
+  const seen = {};
+  for (const a of S.accounts) {
+    if (!a.name) { errs.push('账户名不能为空'); continue; }
+    if (a.name.length > 20) errs.push('账户名 "' + a.name + '" 超过 20 个字符');
+    const k = a.name.toLowerCase();
+    if (seen[k]) errs.push('账户名重复: ' + a.name);
+    seen[k] = 1;
+  }
+  if (S.nameMode === 'custom') {
+    const cn = S.computerName || '';
+    if (!cn) errs.push('计算机名不能为空');
+    else if (cn.length > 15) errs.push('计算机名最多 15 个字符');
+    else if (/[^A-Za-z0-9-]/.test(cn)) errs.push('计算机名只能包含字母、数字、连字符');
+    const f = firstAdmin();
+    if (f && f.name.toLowerCase() === cn.toLowerCase()) errs.push('计算机名不能与账户名相同');
+  }
+  if (S.colorMode === 'custom' && !isHexColor(S.accentColor)) errs.push('强调色应为 #RRGGBB 格式');
+  if (S.wallpaperMode === 'color' && !isHexColor(S.wallpaperColor)) errs.push('背景颜色应为 #RRGGBB 格式');
+  return errs;
+}
+
+/* ---------- XML 生成 ---------- */
+const COMP_TAIL = ' language="neutral" versionScope="nonSxS" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">';
+function compOpen(name){
+  return '    <component name="' + name + '" processorArchitecture="' + S.arch +
+         '" publicKeyToken="31bf3856ad364e35"' + COMP_TAIL;
+}
+function pwValue(value, tag){
+  return S.obscurePasswords ? b64utf16((value || '') + tag) : (value || '');
+}
+function pwBlock(tag, value, ind){
+  const sp = ' '.repeat(ind) || '';
+  return [
+    sp + '<' + tag + '>',
+    sp + '  <Value>' + esc(pwValue(value, tag)) + '</Value>',
+    sp + '  <PlainText>' + (S.obscurePasswords ? 'false' : 'true') + '</PlainText>',
+    sp + '</' + tag + '>'
+  ];
+}
+function inputLocales(){
+  const v = String(S.inputLocale || '').trim();
+  return v || langObj().i;
+}
+
+function buildPe(){
+  const L = [];
+  L.push('  <settings pass="windowsPE">');
+
+  if (!S.langInteractive) {
+    L.push(compOpen('Microsoft-Windows-International-Core-WinPE'));
+    L.push('      <SetupUILanguage>');
+    L.push('        <UILanguage>' + esc(S.uiLang) + '</UILanguage>');
+    L.push('      </SetupUILanguage>');
+    L.push('      <InputLocale>' + esc(inputLocales()) + '</InputLocale>');
+    L.push('      <SystemLocale>' + esc(S.systemLocale) + '</SystemLocale>');
+    L.push('      <UILanguage>' + esc(S.uiLang) + '</UILanguage>');
+    L.push('      <UserLocale>' + esc(S.userLocale) + '</UserLocale>');
+    L.push('    </component>');
+  }
+
+  const st = [];
+  if (S.partitionMode === 'auto') st.push.apply(st, diskConfig());
+  if (S.imageMode !== 'interactive') st.push.apply(st, imageInstall());
+
+  // windowsPE 阶段同步命令：Win11 硬件要求绕过
+  const peCmds = [];
+  if (S.bypass11) {
+    ['BypassTPMCheck','BypassSecureBootCheck','BypassRAMCheck','BypassCPUCheck','BypassStorageCheck','BypassDiskCheck']
+      .forEach(function(v){
+        peCmds.push('reg.exe add "' + rg('HKLM/SYSTEM/Setup/LabConfig') + '" /v ' + v + ' /t REG_DWORD /d 1 /f');
+      });
+  }
+  if (peCmds.length) st.push.apply(st, syncBlock('RunSynchronous', 'RunSynchronousCommand', 'Path', peCmds, 6));
+
+  // UserData
+  st.push('      <UserData>');
+  st.push('        <AcceptEula>true</AcceptEula>');
+  if (S.editionMode === 'generic') {
+    st.push('        <ProductKey>');
+    st.push('          <Key>' + esc(editionObj().key) + '</Key>');
+    st.push('          <WillShowUI>OnError</WillShowUI>');
+    st.push('        </ProductKey>');
+  } else if (S.editionMode === 'custom') {
+    st.push('        <ProductKey>');
+    st.push('          <Key>' + esc(String(S.customKey).toUpperCase()) + '</Key>');
+    st.push('          <WillShowUI>OnError</WillShowUI>');
+    st.push('        </ProductKey>');
+  } else if (S.editionMode === 'interactive') {
+    st.push('        <ProductKey>');
+    st.push('          <Key>00000-00000-00000-00000-00000</Key>');
+    st.push('          <WillShowUI>Always</WillShowUI>');
+    st.push('        </ProductKey>');
+  } else if (S.editionMode === 'firmware') {
+    st.push('        <ProductKey>');
+    st.push('          <WillShowUI>Never</WillShowUI>');
+    st.push('        </ProductKey>');
+  }
+  st.push('      </UserData>');
+
+  L.push(compOpen('Microsoft-Windows-Setup'));
+  L.push.apply(L, st);
+  L.push('    </component>');
+  L.push('  </settings>');
+  return L;
+}
+
+function diskConfig(){
+  const L = [];
+  const gpt = (S.layout === 'gpt');
+  L.push('      <DiskConfiguration>');
+  L.push('        <Disk wcm:action="add">');
+  L.push('          <DiskID>' + (parseInt(S.diskId, 10) || 0) + '</DiskID>');
+  L.push('          <WillWipeDisk>' + (S.wipeDisk ? 'true' : 'false') + '</WillWipeDisk>');
+  L.push('          <CreatePartitions>');
+  if (gpt) {
+    L.push('            <CreatePartition wcm:action="add">');
+    L.push('              <Order>1</Order>');
+    L.push('              <Type>EFI</Type>');
+    L.push('              <Size>' + (parseInt(S.efiSize, 10) || 100) + '</Size>');
+    L.push('            </CreatePartition>');
+    L.push('            <CreatePartition wcm:action="add">');
+    L.push('              <Order>2</Order>');
+    L.push('              <Type>MSR</Type>');
+    L.push('              <Size>16</Size>');
+    L.push('            </CreatePartition>');
+    L.push('            <CreatePartition wcm:action="add">');
+    L.push('              <Order>3</Order>');
+    L.push('              <Type>Primary</Type>');
+    L.push('              <Extend>true</Extend>');
+    L.push('            </CreatePartition>');
+    if (S.recoveryOn) {
+      L.push('            <CreatePartition wcm:action="add">');
+      L.push('              <Order>4</Order>');
+      L.push('              <Type>Recovery</Type>');
+      L.push('              <Size>' + (parseInt(S.recoverySize, 10) || 500) + '</Size>');
+      L.push('            </CreatePartition>');
+    }
+  } else {
+    L.push('            <CreatePartition wcm:action="add">');
+    L.push('              <Order>1</Order>');
+    L.push('              <Type>Primary</Type>');
+    L.push('              <Size>' + (parseInt(S.efiSize, 10) || 100) + '</Size>');
+    L.push('            </CreatePartition>');
+    L.push('            <CreatePartition wcm:action="add">');
+    L.push('              <Order>2</Order>');
+    L.push('              <Type>Primary</Type>');
+    L.push('              <Extend>true</Extend>');
+    L.push('            </CreatePartition>');
+  }
+  L.push('          </CreatePartitions>');
+  L.push('          <ModifyPartitions>');
+  if (gpt) {
+    L.push('            <ModifyPartition wcm:action="add">');
+    L.push('              <Order>1</Order>');
+    L.push('              <PartitionID>1</PartitionID>');
+    L.push('              <Format>FAT32</Format>');
+    L.push('              <Label>System</Label>');
+    L.push('            </ModifyPartition>');
+    L.push('            <ModifyPartition wcm:action="add">');
+    L.push('              <Order>2</Order>');
+    L.push('              <PartitionID>3</PartitionID>');
+    L.push('              <Format>NTFS</Format>');
+    L.push('              <Label>' + esc(S.winLabel || 'Windows') + '</Label>');
+    L.push('              <Letter>C</Letter>');
+    L.push('            </ModifyPartition>');
+    if (S.recoveryOn) {
+      L.push('            <ModifyPartition wcm:action="add">');
+      L.push('              <Order>3</Order>');
+      L.push('              <PartitionID>4</PartitionID>');
+      L.push('              <Format>NTFS</Format>');
+      L.push('              <Label>Recovery</Label>');
+      L.push('              <TypeID>de94bba4-06d1-4d40-a16a-bfd50179d6ac</TypeID>');
+      L.push('            </ModifyPartition>');
+    }
+  } else {
+    L.push('            <ModifyPartition wcm:action="add">');
+    L.push('              <Order>1</Order>');
+    L.push('              <PartitionID>1</PartitionID>');
+    L.push('              <Active>true</Active>');
+    L.push('              <Format>NTFS</Format>');
+    L.push('              <Label>System</Label>');
+    L.push('            </ModifyPartition>');
+    L.push('            <ModifyPartition wcm:action="add">');
+    L.push('              <Order>2</Order>');
+    L.push('              <PartitionID>2</PartitionID>');
+    L.push('              <Format>NTFS</Format>');
+    L.push('              <Label>' + esc(S.winLabel || 'Windows') + '</Label>');
+    L.push('              <Letter>C</Letter>');
+    L.push('            </ModifyPartition>');
+  }
+  L.push('          </ModifyPartitions>');
+  L.push('        </Disk>');
+  L.push('        <WillShowUI>OnError</WillShowUI>');
+  L.push('      </DiskConfiguration>');
+  return L;
+}
+
+function imageInstall(){
+  const L = [];
+  L.push('      <ImageInstall>');
+  L.push('        <OSImage>');
+  L.push('          <InstallFrom>');
+  L.push('            <MetaData wcm:action="add">');
+  if (S.imageMode === 'edition') {
+    const nm = String(S.imagePrefix || 'Windows 10').trim() + ' ' + editionObj().name;
+    L.push('              <Key>/IMAGE/NAME</Key>');
+    L.push('              <Value>' + esc(nm) + '</Value>');
+  } else {
+    L.push('              <Key>/IMAGE/INDEX</Key>');
+    L.push('              <Value>' + (parseInt(S.imageIndex, 10) || 1) + '</Value>');
+  }
+  L.push('            </MetaData>');
+  L.push('          </InstallFrom>');
+  if (S.partitionMode === 'auto') {
+    L.push('          <InstallTo>');
+    L.push('            <DiskID>' + (parseInt(S.diskId, 10) || 0) + '</DiskID>');
+    L.push('            <PartitionID>' + (S.layout === 'gpt' ? 3 : 2) + '</PartitionID>');
+    L.push('          </InstallTo>');
+  }
+  L.push('          <WillShowUI>OnError</WillShowUI>');
+  L.push('        </OSImage>');
+  L.push('      </ImageInstall>');
+  return L;
+}
+
+function syncBlock(container, item, cmdTag, cmds, ind){
+  const sp = ' '.repeat(ind);
+  const L = [];
+  L.push(sp + '<' + container + '>');
+  for (let i = 0; i < cmds.length; i++) {
+    L.push(sp + '  <' + item + ' wcm:action="add">');
+    L.push(sp + '    <Order>' + (i + 1) + '</Order>');
+    L.push(sp + '    <' + cmdTag + '>' + esc(cmds[i]) + '</' + cmdTag + '>');
+    L.push(sp + '  </' + item + '>');
+  }
+  L.push(sp + '</' + container + '>');
+  return L;
+}
+
+function appRemovalCommand(){
+  const ids = Object.keys(S.apps || {}).filter(function(k){ return S.apps[k]; });
+  if (!ids.length) return null;
+  return 'powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Get-AppxProvisionedPackage -Online | Where-Object { $_.DisplayName -match \'' +
+    ids.join('|') + '\' } | ForEach-Object { Remove-AppxProvisionedPackage -Online -PackageName $_.PackageName -ErrorAction SilentlyContinue }"';
+}
+
+function buildSpecialize(){
+  const L = [];
+  const shell = [];
+  if (S.nameMode === 'custom') shell.push('      <ComputerName>' + esc(S.computerName) + '</ComputerName>');
+  if (S.tzMode === 'explicit') shell.push('      <TimeZone>' + esc(S.tz) + '</TimeZone>');
+  if (S.editionMode === 'custom' || S.editionMode === 'generic') {
+    // 只有自填密钥才需要写入 specialize 的 ProductKey（用于激活）
+    if (S.editionMode === 'custom') shell.push('      <ProductKey>' + esc(String(S.customKey).toUpperCase()) + '</ProductKey>');
+  }
+
+  const cmds = [];
+  if (S.bypassNetwork) cmds.push('reg.exe add "' + rg('HKLM/SOFTWARE/Microsoft/Windows/CurrentVersion/OOBE') + '" /v BypassNRO /t REG_DWORD /d 1 /f');
+  if (S.pwNeverExpire) cmds.push('cmd.exe /c net accounts /maxpwage:unlimited');
+  SYS_TWEAKS.forEach(function(t){ if (S.sys[t.id]) cmds.push.apply(cmds, t.cmds); });
+  const ar = appRemovalCommand();
+  if (ar) cmds.push(ar);
+  FEATS.forEach(function(f){ if (S.feats[f.id]) cmds.push(f.cmd); });
+  cmds.push.apply(cmds, lines(S.sysScripts));
+
+  if (!shell.length && !cmds.length) return [];
+
+  L.push('  <settings pass="specialize">');
+  if (shell.length) {
+    L.push(compOpen('Microsoft-Windows-Shell-Setup'));
+    L.push.apply(L, shell);
+    L.push('    </component>');
+  }
+  if (cmds.length) {
+    L.push(compOpen('Microsoft-Windows-Deployment'));
+    L.push.apply(L, syncBlock('RunSynchronous', 'RunSynchronousCommand', 'Path', cmds, 6));
+    L.push('    </component>');
+  }
+  L.push('  </settings>');
+  return L;
+}
+
+function buildOobe(){
+  const L = [];
+  L.push('  <settings pass="oobeSystem">');
+
+  if (!S.langInteractive) {
+    L.push(compOpen('Microsoft-Windows-International-Core'));
+    L.push('      <InputLocale>' + esc(inputLocales()) + '</InputLocale>');
+    L.push('      <SystemLocale>' + esc(S.systemLocale) + '</SystemLocale>');
+    L.push('      <UILanguage>' + esc(S.uiLang) + '</UILanguage>');
+    L.push('      <UserLocale>' + esc(S.userLocale) + '</UserLocale>');
+    L.push('    </component>');
+  }
+
+  const sh = [];
+  const acct = [];
+
+  // AutoLogon
+  if (S.autoLogon === 'own' && firstAdmin()) {
+    const a = firstAdmin();
+    sh.push('      <AutoLogon>');
+    sh.push('        <Username>' + esc(a.name) + '</Username>');
+    sh.push('        <Enabled>true</Enabled>');
+    sh.push('        <LogonCount>1</LogonCount>');
+    sh.push.apply(sh, pwBlock('Password', a.password || '', 8));
+    sh.push('      </AutoLogon>');
+  } else if (S.autoLogon === 'builtin') {
+    sh.push('      <AutoLogon>');
+    sh.push('        <Username>Administrator</Username>');
+    sh.push('        <Enabled>true</Enabled>');
+    sh.push('        <LogonCount>1</LogonCount>');
+    sh.push.apply(sh, pwBlock('Password', S.builtinPwd || '', 8));
+    sh.push('      </AutoLogon>');
+  }
+
+  // OOBE
+  sh.push('      <OOBE>');
+  sh.push('        <HideEULAPage>' + (S.hideEula ? 'true' : 'false') + '</HideEULAPage>');
+  sh.push('        <HideLocalAccountScreen>' + (S.hideLocal ? 'true' : 'false') + '</HideLocalAccountScreen>');
+  sh.push('        <HideOEMRegistrationScreen>' + (S.hideOEM ? 'true' : 'false') + '</HideOEMRegistrationScreen>');
+  sh.push('        <HideOnlineAccountScreens>' + (S.hideOnline ? 'true' : 'false') + '</HideOnlineAccountScreens>');
+  sh.push('        <HideWirelessSetupInOOBE>' + (S.hideWireless ? 'true' : 'false') + '</HideWirelessSetupInOOBE>');
+  sh.push('        <ProtectYourPC>' + (S.protectYourPC ? 3 : 1) + '</ProtectYourPC>');
+  sh.push('      </OOBE>');
+
+  // UserAccounts
+  if (S.autoLogon === 'builtin') {
+    acct.push('        <AdministratorPassword>');
+    acct.push('          <Value>' + esc(pwValue(S.builtinPwd || '', 'AdministratorPassword')) + '</Value>');
+    acct.push('          <PlainText>' + (S.obscurePasswords ? 'false' : 'true') + '</PlainText>');
+    acct.push('        </AdministratorPassword>');
+  }
+  if (S.accounts.length) {
+    acct.push('        <LocalAccounts>');
+    S.accounts.forEach(function(a){
+      acct.push('          <LocalAccount wcm:action="add">');
+      acct.push('            <Name>' + esc(a.name) + '</Name>');
+      acct.push('            <DisplayName>' + esc(a.display || a.name) + '</DisplayName>');
+      acct.push('            <Group>' + (a.group === 'Administrators' ? 'Administrators' : 'Users') + '</Group>');
+      acct.push.apply(acct, pwBlock('Password', a.password || '', 12));
+      acct.push('          </LocalAccount>');
+    });
+    acct.push('        </LocalAccounts>');
+  }
+  if (acct.length) {
+    sh.push('      <UserAccounts>');
+    sh.push.apply(sh, acct);
+    sh.push('      </UserAccounts>');
+  }
+
+  // 首次登录命令：用户级优化 + 主题 + 自定义
+  const oobeCmds = [];
+  if (S.hideFiles === 'hiddensystem') {
+    oobeCmds.push(rv('HKCU/Software/Microsoft/Windows/CurrentVersion/Explorer/Advanced','Hidden','REG_DWORD',1));
+    oobeCmds.push(rv('HKCU/Software/Microsoft/Windows/CurrentVersion/Explorer/Advanced','ShowSuperHidden','REG_DWORD',0));
+  } else if (S.hideFiles === 'all') {
+    oobeCmds.push(rv('HKCU/Software/Microsoft/Windows/CurrentVersion/Explorer/Advanced','Hidden','REG_DWORD',1));
+    oobeCmds.push(rv('HKCU/Software/Microsoft/Windows/CurrentVersion/Explorer/Advanced','ShowSuperHidden','REG_DWORD',1));
+  }
+  const sb = { box: 2, label: 3, icon: 1, hide: 0 };
+  oobeCmds.push(rv('HKCU/Software/Microsoft/Windows/CurrentVersion/Search','SearchboxTaskbarMode','REG_DWORD',sb[S.taskbarSearch] !== undefined ? sb[S.taskbarSearch] : 2));
+  USER_TWEAKS.forEach(function(t){ if (S.user[t.id]) oobeCmds.push.apply(oobeCmds, t.cmds); });
+
+  let needRefresh = false;
+  if (S.colorMode === 'custom') {
+    needRefresh = true;
+    oobeCmds.push(rv('HKCU/SOFTWARE/Microsoft/Windows/CurrentVersion/Themes/Personalize','AppsUseLightTheme','REG_DWORD',parseInt(S.appsTheme,10) ? 1 : 0));
+    oobeCmds.push(rv('HKCU/SOFTWARE/Microsoft/Windows/CurrentVersion/Themes/Personalize','SystemUsesLightTheme','REG_DWORD',parseInt(S.sysTheme,10) ? 1 : 0));
+    oobeCmds.push(rv('HKCU/SOFTWARE/Microsoft/Windows/CurrentVersion/Themes/Personalize','EnableTransparency','REG_DWORD',S.transparency ? 1 : 0));
+    oobeCmds.push(rv('HKCU/SOFTWARE/Microsoft/Windows/CurrentVersion/Themes/Personalize','ColorPrevalence','REG_DWORD',S.accentOnStart ? 1 : 0));
+    if (isHexColor(S.accentColor)) {
+      const r = parseInt(S.accentColor.substr(1,2),16), g = parseInt(S.accentColor.substr(3,2),16), b = parseInt(S.accentColor.substr(5,2),16);
+      const bgr = (0xFF000000 + (b << 16) + (g << 8) + r) >>> 0;
+      oobeCmds.push(rv('HKCU/SOFTWARE/Microsoft/Windows/DWM','AccentColor','REG_DWORD',bgr));
+      oobeCmds.push(rv('HKCU/SOFTWARE/Microsoft/Windows/DWM','ColorizationColor','REG_DWORD',bgr));
+    }
+  }
+  if (S.wallpaperMode === 'color' && isHexColor(S.wallpaperColor)) {
+    needRefresh = true;
+    const r = parseInt(S.wallpaperColor.substr(1,2),16), g = parseInt(S.wallpaperColor.substr(3,2),16), b = parseInt(S.wallpaperColor.substr(5,2),16);
+    oobeCmds.push(rv('HKCU/Control Panel/Colors','Background','REG_SZ',r + ' ' + g + ' ' + b, true));
+    oobeCmds.push('reg.exe add "' + rg('HKCU/Control Panel/Desktop') + '" /v Wallpaper /t REG_SZ /d "" /f');
+  }
+  oobeCmds.push.apply(oobeCmds, lines(S.firstScripts));
+  if (needRefresh) oobeCmds.push('RUNDLL32.EXE user32.dll,UpdatePerUserSystemParameters');
+
+  if (oobeCmds.length) {
+    sh.push('      <FirstLogonCommands>');
+    for (let i = 0; i < oobeCmds.length; i++) {
+      sh.push('        <SynchronousCommand wcm:action="add">');
+      sh.push('          <Order>' + (i + 1) + '</Order>');
+      sh.push('          <CommandLine>' + esc(oobeCmds[i]) + '</CommandLine>');
+      sh.push('        </SynchronousCommand>');
+    }
+    sh.push('      </FirstLogonCommands>');
+  }
+
+  L.push(compOpen('Microsoft-Windows-Shell-Setup'));
+  L.push.apply(L, sh);
+  L.push('    </component>');
+  L.push('  </settings>');
+  return L;
+}
+
+function buildXml(){
+  const L = [];
+  L.push('<?xml version="1.0" encoding="utf-8"?>');
+  L.push('<unattend xmlns="urn:schemas-microsoft-com:unattend">');
+  if (S.fileName !== 'unattend.xml') L.push.apply(L, buildPe());
+  L.push.apply(L, buildSpecialize());
+  L.push.apply(L, buildOobe());
+  L.push('</unattend>');
+  return L.join(NL) + NL;
+}
+
+/* ---------- 界面渲染 ---------- */
+function opt(v, t, sel){
+  return '<option value="' + escA(v) + '"' + (sel ? ' selected' : '') + '>' + esc(t) + '</option>';
+}
+
+function fillSelects(){
+  const selUi = document.querySelector('select[data-key="uiLang"]');
+  selUi.innerHTML = LANGS.map(function(l){ return opt(l.v, l.n, l.v === S.uiLang); }).join('');
+  const selGeo = document.querySelector('select[data-key="geoId"]');
+  selGeo.innerHTML = GEOS.map(function(g){ return opt(g.v, g.n, g.v === String(S.geoId)); }).join('');
+  const selEd = document.querySelector('select[data-key="edition"]');
+  selEd.innerHTML = EDITIONS.map(function(e){ return opt(e.v, e.n + '  —  ' + e.key, e.v === S.edition); }).join('');
+  const selTz = document.querySelector('select[data-key="tz"]');
+  selTz.innerHTML = ZONES.map(function(z){ return opt(z[0], z[1], z[0] === S.tz); }).join('');
+}
+
+function renderTweaks(){
+  const host = document.getElementById('sysTweaks');
+  host.innerHTML = SYS_TWEAKS.map(function(t){
+    return '<div class="chk"><input type="checkbox" id="tw-' + t.id + '" data-tweak="sys" data-tid="' + t.id + '"' +
+      (S.sys[t.id] ? ' checked' : '') + '><label for="tw-' + t.id + '">' + esc(t.n) +
+      '<span class="hint"> ' + esc(t.h) + '</span></label></div>';
+  }).join('');
+
+  const host2 = document.getElementById('userTweaks');
+  host2.innerHTML = USER_TWEAKS.map(function(t){
+    return '<div class="chk"><input type="checkbox" id="tu-' + t.id + '" data-tweak="user" data-tid="' + t.id + '"' +
+      (S.user[t.id] ? ' checked' : '') + '><label for="tu-' + t.id + '">' + esc(t.n) +
+      '<span class="hint"> ' + esc(t.h) + '</span></label></div>';
+  }).join('');
+
+  const host3 = document.getElementById('appList');
+  host3.innerHTML = APPS.map(function(a){
+    return '<label class="chk" style="padding:2px 0"><input type="checkbox" data-tweak="apps" data-tid="' + escA(a.id) + '"' +
+      (S.apps[a.id] ? ' checked' : '') + '><span>' + esc(a.n) + '</span></label>';
+  }).join('');
+
+  const host4 = document.getElementById('featList');
+  host4.innerHTML = FEATS.map(function(f){
+    return '<div class="chk"><input type="checkbox" id="ft-' + f.id + '" data-tweak="feats" data-tid="' + f.id + '"' +
+      (S.feats[f.id] ? ' checked' : '') + '><label for="ft-' + f.id + '">' + esc(f.n) + '</label></div>';
+  }).join('');
+}
+
+function renderAccounts(){
+  const host = document.getElementById('accList');
+  if (!S.accounts.length) { host.innerHTML = '<p class="muted">（没有账户；若用内置 Administrator 可保持为空）</p>'; return; }
+  host.innerHTML = S.accounts.map(function(a, i){
+    return '<div class="acc">' +
+      '<div class="head"><span>账户 ' + (i + 1) + '</span>' +
+      '<button type="button" class="ghost del" data-del="' + i + '">删除</button></div>' +
+      '<div class="grid">' +
+        '<div><label class="lbl">用户名</label><input type="text" data-acc="' + i + '" data-field="name" value="' + escA(a.name || '') + '" maxlength="20"></div>' +
+        '<div><label class="lbl">显示名</label><input type="text" data-acc="' + i + '" data-field="display" value="' + escA(a.display || '') + '"></div>' +
+        '<div><label class="lbl">密码</label><input type="text" data-acc="' + i + '" data-field="password" value="' + escA(a.password || '') + '"></div>' +
+        '<div><label class="lbl">组</label><select data-acc="' + i + '" data-field="group">' +
+          opt('Administrators','管理员', a.group === 'Administrators') +
+          opt('Users','标准用户', a.group !== 'Administrators') +
+        '</select></div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function syncForm(){
+  document.querySelectorAll('[data-key]').forEach(function(el){
+    const k = el.dataset.key;
+    if (el.type === 'checkbox') { el.checked = !!S[k]; }
+    else if (el.type === 'radio') { el.checked = (String(S[k]) === el.value); }
+    else { el.value = S[k] === undefined ? '' : S[k]; }
+  });
+  renderAccounts();
+  renderTweaks();
+  applyVisibility();
+}
+
+function applyVisibility(){
+  const on = function(el, expr){
+    if (expr.indexOf('=') < 0) {
+      const v = S[expr];
+      return !!(v && v !== '' && v !== 'false' && v !== '0');
+    }
+    const parts = expr.split('=');
+    const key = parts[0], vals = (parts[1] || '').split(',');
+    const cur = Array.isArray(S[key]) ? '[]' : String(S[key]);
+    return vals.indexOf(cur) >= 0;
+  };
+  document.querySelectorAll('[data-if]').forEach(function(el){
+    el.style.display = on(el, el.dataset.if) ? '' : 'none';
+  });
+  document.querySelectorAll('[data-ifnot]').forEach(function(el){
+    el.style.display = on(el, el.dataset.ifnot) ? 'none' : '';
+  });
+}
+
+let statusTimer = null;
+function setStatus(msg, isErr){
+  const el = document.getElementById('status');
+  el.textContent = msg || '';
+  el.className = 'status' + (isErr ? ' err' : '');
+}
+
+function refresh(){
+  const errs = validate();
+  document.getElementById('xml').textContent = buildXml();
+  if (errs.length) setStatus('⚠ ' + errs.join('；'), true);
+  else setStatus('✓ 已生成 ' + S.fileName, false);
+  save();
+}
+
+/* ---------- 事件绑定 ---------- */
+function onFormChange(e){
+  const el = e.target;
+  if (el.dataset && el.dataset.key) {
+    const k = el.dataset.key;
+    if (el.type === 'checkbox') S[k] = el.checked;
+    else if (el.type === 'radio') { if (el.checked) S[k] = el.value; }
+    else S[k] = el.value;
+    if (k === 'uiLang') {
+      const l = langObj();
+      S.systemLocale = l.v; S.userLocale = l.v; S.inputLocale = l.i; S.geoId = l.g; S.tz = l.tz;
+    }
+    syncForm();
+    refresh();
+  } else if (el.dataset && el.dataset.acc !== undefined) {
+    const i = parseInt(el.dataset.acc, 10);
+    S.accounts[i][el.dataset.field] = el.value;
+    refresh();
+  } else if (el.dataset && el.dataset.tweak) {
+    S[el.dataset.tweak][el.dataset.tid] = el.checked;
+    refresh();
+  }
+}
+
+document.addEventListener('input', onFormChange);
+document.addEventListener('change', onFormChange);
+
+document.addEventListener('click', function(e){
+  const del = e.target.closest ? e.target.closest('[data-del]') : null;
+  if (del) {
+    S.accounts.splice(parseInt(del.dataset.del, 10), 1);
+    syncForm(); refresh();
+    return;
+  }
+  const id = e.target.id;
+  if (id === 'addAcc') {
+    S.accounts.push({name:'User' + (S.accounts.length + 1), display:'', password:'', group:'Administrators'});
+    syncForm(); refresh();
+  } else if (id === 'appsAll') {
+    APPS.forEach(function(a){ S.apps[a.id] = true; });
+    syncForm(); refresh();
+  } else if (id === 'appsNone') {
+    S.apps = {};
+    syncForm(); refresh();
+  } else if (id === 'btnDownload') {
+    downloadXml();
+  } else if (id === 'btnCopy') {
+    copyXml();
+  } else if (id === 'btnReset') {
+    if (confirm('恢复全部默认设置？')) { S = defaults(); try { localStorage.removeItem(STORE_KEY); } catch (err) {} syncForm(); refresh(); }
+  } else if (id === 'btnWrite') {
+    saveToFolder();
+  } else if (id === 'btnZip') {
+    downloadZip();
+  }
+});
+
+/* ---------- 输出动作 ---------- */
+function saveBlob(blob, name){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+}
+
+function downloadXml(){
+  const errs = validate();
+  if (errs.length) { setStatus('⚠ 有错误未修正，仍按要求导出：' + errs.join('；'), true); }
+  saveBlob(new Blob([buildXml()], {type: 'application/xml;charset=utf-8'}), S.fileName);
+  if (!errs.length) setStatus('已下载 ' + S.fileName, false);
+}
+
+function copyXml(){
+  const txt = buildXml();
+  const done = function(){ setStatus('已复制到剪贴板', false); };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(done).catch(function(){ legacyCopy(txt, done); });
+  } else legacyCopy(txt, done);
+}
+function legacyCopy(txt, done){
+  const ta = document.createElement('textarea');
+  ta.value = txt;
+  ta.style.position = 'fixed'; ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); done(); } catch (e) { setStatus('复制失败，请手动全选右侧文本', true); }
+  document.body.removeChild(ta);
+}
+
+/* ---------- 极简 ZIP 打包（store，不压缩） ---------- */
+let CRC_TABLE = null;
+function crcTable(){
+  if (CRC_TABLE) return CRC_TABLE;
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  CRC_TABLE = t;
+  return t;
+}
+function crc32(bytes){
+  const t = crcTable();
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) c = t[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function utf8Bytes(s){
+  if (window.TextEncoder) return new TextEncoder().encode(s);
+  const out = [];
+  const enc = unescape(encodeURIComponent(s));
+  for (let i = 0; i < enc.length; i++) out.push(enc.charCodeAt(i));
+  return new Uint8Array(out);
+}
+function makeZip(files){
+  const chunks = [];
+  const central = [];
+  let offset = 0;
+  const now = new Date();
+  const dosTime = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)) & 0xFFFF;
+  const dosDate = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF;
+  files.forEach(function(f){
+    const name = utf8Bytes(f.name);
+    const data = (typeof f.data === 'string') ? utf8Bytes(f.data) : f.data;
+    const crc = crc32(data);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true);
+    lh.setUint16(4, 20, true);
+    lh.setUint16(6, 0x0800, true);
+    lh.setUint16(8, 0, true);
+    lh.setUint16(10, dosTime, true);
+    lh.setUint16(12, dosDate, true);
+    lh.setUint32(14, crc, true);
+    lh.setUint32(18, data.length, true);
+    lh.setUint32(22, data.length, true);
+    lh.setUint16(26, name.length, true);
+    lh.setUint16(28, 0, true);
+    chunks.push(new Uint8Array(lh.buffer), name, data);
+    central.push({name: name, crc: crc, size: data.length, offset: offset});
+    offset += 30 + name.length + data.length;
+  });
+  const cdStart = offset;
+  let cdSize = 0;
+  central.forEach(function(e){
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true);
+    ch.setUint16(4, 20, true);
+    ch.setUint16(6, 20, true);
+    ch.setUint16(8, 0x0800, true);
+    ch.setUint16(10, 0, true);
+    ch.setUint16(12, dosTime, true);
+    ch.setUint16(14, dosDate, true);
+    ch.setUint32(16, e.crc, true);
+    ch.setUint32(20, e.size, true);
+    ch.setUint32(24, e.size, true);
+    ch.setUint16(28, e.name.length, true);
+    ch.setUint32(42, e.offset, true);
+    chunks.push(new Uint8Array(ch.buffer), e.name);
+    cdSize += 46 + e.name.length;
+  });
+  const eocd = new DataView(new ArrayBuffer(22));
+  eocd.setUint32(0, 0x06054b50, true);
+  eocd.setUint16(8, central.length, true);
+  eocd.setUint16(10, central.length, true);
+  eocd.setUint32(12, cdSize, true);
+  eocd.setUint32(16, cdStart, true);
+  chunks.push(new Uint8Array(eocd.buffer));
+  return new Blob(chunks, {type: 'application/zip'});
+}
+
+/* ---------- 部署包里的辅助文件 ---------- */
+function cmdText(){
+  const CRLF = String.fromCharCode(13) + String.fromCharCode(10);
+  const pad = 'C:' + BS + 'Windows' + BS + 'Panther';
+  const a = [];
+  a.push('@echo off');
+  a.push('setlocal');
+  a.push('rem Unattend helper script, generated by UnattendGenerator.');
+  a.push('rem 1) If setup.exe is next to this file, it is launched with /Unattend.');
+  a.push('rem 2) Otherwise the answer file is copied to %SystemRoot%' + BS + 'Panther' + BS + 'unattend.xml.');
+  a.push('set "DIR=%~dp0"');
+  a.push('set "XML=%DIR%' + S.fileName + '"');
+  a.push('if not exist "%XML%" (');
+  a.push('  echo [ERROR] ' + S.fileName + ' not found next to this script.');
+  a.push('  pause');
+  a.push('  exit /b 1');
+  a.push(')');
+  a.push('if exist "%DIR%setup.exe" (');
+  a.push('  echo [INFO] Launching setup.exe /Unattend:"%XML%"');
+  a.push('  "%DIR%setup.exe" /Unattend:"%XML%"');
+  a.push('  exit /b %errorlevel%');
+  a.push(')');
+  a.push('if not exist "%SystemRoot%' + BS + 'Panther" mkdir "%SystemRoot%' + BS + 'Panther" >nul 2>nul');
+  a.push('copy /y "%XML%" "%SystemRoot%' + BS + 'Panther' + BS + 'unattend.xml" >nul');
+  a.push('if errorlevel 1 (');
+  a.push('  echo [ERROR] Could not copy to ' + pad + '. Run this script as administrator,');
+  a.push('  echo         or copy ' + S.fileName + ' to the root of your USB drive / ISO / ' + pad + ' manually.');
+  a.push('  pause');
+  a.push('  exit /b 1');
+  a.push(')');
+  a.push('echo [INFO] Copied to ' + pad + BS + 'unattend.xml');
+  a.push('echo [INFO] Reboot and run setup.exe to apply it, or use it with sysprep /unattend:');
+  a.push('pause');
+  a.push('exit /b 0');
+  return a.join(CRLF);
+}
+
+function modeText(){
+  const m = {};
+  m.generic = '通用密钥安装指定版本（不激活）';
+  m.custom = '自填密钥（同时用于激活）';
+  m.firmware = '使用主板 BIOS/UEFI 中的密钥';
+  m.interactive = '安装时手动输入密钥';
+  return m[S.editionMode] || S.editionMode;
+}
+function imageText(){
+  if (S.imageMode === 'edition') return '按版本名: ' + String(S.imagePrefix || 'Windows 10').trim() + ' ' + editionObj().name;
+  if (S.imageMode === 'index') return '按索引号: ' + (parseInt(S.imageIndex, 10) || 1);
+  return '安装时手动选择';
+}
+function diskText(){
+  if (S.partitionMode !== 'auto') return '手动分区（不写磁盘配置）';
+  let t = (S.layout === 'gpt' ? 'GPT' : 'MBR') + '，磁盘 ' + (parseInt(S.diskId, 10) || 0) + '，自动清空并分区';
+  if (S.recoveryOn) t += '，含恢复分区';
+  return t;
+}
+function accountText(){
+  if (!S.accounts.length) return '（无本地账户）';
+  return S.accounts.map(function(a){ return a.name + ' [' + (a.group === 'Administrators' ? '管理员' : '标准用户') + ']'; }).join('、') +
+    (S.autoLogon === 'builtin' ? ' + 内置 Administrator' : '');
+}
+
+function readmeText(){
+  const t = [];
+  t.push('Windows 无人值守应答文件 — 使用说明');
+  t.push('============================================================');
+  t.push('生成时间: ' + new Date().toLocaleString());
+  t.push('生成工具: UnattendGenerator（单文件静态网页，本地生成，不上传任何数据）');
+  t.push('');
+  t.push('一、文件清单');
+  t.push('------------------------------------------------------------');
+  t.push('  ' + S.fileName + '       应答文件（就是本次生成的内容）');
+  t.push('  setup-unattend.cmd           辅助脚本：有 setup.exe 时调用 setup /Unattend；');
+  t.push('                               否则复制到 C:\\Windows\\Panther\\unattend.xml');
+  t.push('  使用说明.txt                 本文件');
+  t.push('');
+  t.push('二、放到哪里');
+  t.push('------------------------------------------------------------');
+  t.push('  1) U 盘安装:   把 ' + S.fileName + ' 放到 U 盘根目录（与 setup.exe 同层）。');
+  t.push('  2) ISO / 光盘: 放进解包后的 ISO 根目录，再重新打包成 ISO。');
+  t.push('  3) 虚拟机:     把 ' + S.fileName + ' 放到 U 盘镜像 / ISO 根目录，Hyper-V 可用软盘。');
+  t.push('  4) 已装系统:   用 unattend.xml 放到 C:\\Windows\\Panther\\unattend.xml。');
+  t.push('  5) 手动指定:   setup.exe /Unattend:D:\\' + S.fileName);
+  t.push('  注意: 只有 autounattend.xml 会被安装程序自动读取; 其他文件名需手动 /Unattend:。');
+  t.push('');
+  t.push('三、本次配置摘要');
+  t.push('------------------------------------------------------------');
+  t.push('  语言:      ' + S.uiLang + '（输入法 ' + inputLocales() + '）');
+  t.push('  版本密钥:  ' + modeText() + (S.editionMode === 'generic' ? ' / ' + editionObj().n : ''));
+  t.push('  安装映像:  ' + imageText());
+  t.push('  磁盘:      ' + diskText());
+  t.push('  计算机名:  ' + (S.nameMode === 'custom' ? S.computerName : 'Windows 随机生成'));
+  t.push('  时区:      ' + (S.tzMode === 'explicit' ? S.tz : '按语言自动'));
+  t.push('  账户:      ' + accountText());
+  t.push('  自动登录:  ' + (S.autoLogon === 'own' ? '首个管理员账户' : (S.autoLogon === 'builtin' ? '内置 Administrator' : '不自动登录')));
+  t.push('  移除应用:  ' + (Object.keys(S.apps || {}).filter(function(k){ return S.apps[k]; }).length) + ' 项');
+  t.push('  首次登录命令: ' + lines(S.firstScripts).length + ' 条');
+  t.push('');
+  t.push('四、注意事项');
+  t.push('------------------------------------------------------------');
+  t.push('  * 语言/版本/映像名称必须与 install.wim|esd 里的内容一致，否则会卡在密钥或版本页。');
+  t.push('  * 自动分区会清空目标磁盘，务必核对磁盘号。');
+  t.push('  * 应答文件有语法错误时安装程序会报「无法分析或处理应答文件」，');
+  t.push('    可在安装界面 Shift+F10 打开命令行查看 X:\\Windows\\Panther\\unattend.xml 与日志。');
+  t.push('  * 生成的注册表优化在 specialize / 首次登录阶段执行，个别策略键仅专业版/企业版生效。');
+  t.push('');
+  return t.join(String.fromCharCode(13) + String.fromCharCode(10));
+}
+
+function downloadZip(){
+  const errs = validate();
+  if (errs.length) { setStatus('⚠ 请先修正错误：' + errs.join('；'), true); return; }
+  const files = [
+    {name: S.fileName, data: buildXml()},
+    {name: 'setup-unattend.cmd', data: cmdText()},
+    {name: '使用说明.txt', data: String.fromCharCode(0xFEFF) + readmeText()}
+  ];
+  saveBlob(makeZip(files), 'unattend-package.zip');
+  setStatus('✓ 已下载部署包 unattend-package.zip（' + S.fileName + ' + setup-unattend.cmd + 使用说明.txt）', false);
+}
+
+async function saveToFolder(){
+  const errs = validate();
+  if (errs.length) { setStatus('⚠ 请先修正错误：' + errs.join('；'), true); return; }
+  if (!window.showDirectoryPicker) {
+    setStatus('当前环境不支持直接写文件（Chrome / Edge 桌面版支持），已改为下载', true);
+    downloadXml();
+    return;
+  }
+  try {
+    const picked = await window.showDirectoryPicker({mode: 'readwrite'});
+    let target = picked;
+    let where = '所选文件夹（U 盘根目录？）';
+    let isIsoRoot = false;
+    try { await picked.getDirectoryHandle('sources'); isIsoRoot = true; } catch (e1) {}
+    if (isIsoRoot) {
+      where = 'ISO / 安装盘根目录';
+    } else {
+      try {
+        const setupDir = await picked.getDirectoryHandle('Setup');
+        let ok = false;
+        try { await setupDir.getDirectoryHandle('sources'); ok = true; } catch (e2) {}
+        if (ok) { target = setupDir; where = 'Setup 目录'; }
+      } catch (e3) {}
+    }
+    const fh = await target.getFileHandle(S.fileName, {create: true});
+    const w = await fh.createWritable();
+    await w.write(buildXml());
+    await w.close();
+    setStatus('✓ 已写入' + where + '：' + target.name + BS + S.fileName, false);
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+    setStatus('写入失败：' + (e && e.message ? e.message : e) + '（可改用「下载 XML」）', true);
+  }
+}
+
+/* ---------- 启动 ---------- */
+fillSelects();
+syncForm();
+refresh();
+</script>
+</body>
+</html>
