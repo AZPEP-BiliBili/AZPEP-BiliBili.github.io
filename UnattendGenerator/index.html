@@ -144,43 +144,39 @@
 
   <section class="card" id="sec-edition">
     <h2><span class="num">2</span> 版本、密钥与映像选择</h2>
-    <p class="desc">无人值守能跳过版本选择页的关键就是「产品密钥 + 映像索引/名称」的组合。</p>
+    <p class="desc">本页不内置、也不会写入任何通用密钥 / KMS 客户端密钥。请使用你自己合法持有的产品密钥、主板固件里预置的密钥，或安装时手动输入。</p>
     <div class="row">
       <label class="lbl">产品密钥方式<span class="key">editionMode</span></label>
       <div class="inline">
-        <label><input type="radio" name="editionMode" value="generic" data-key="editionMode"> 用通用密钥安装指定版本（不激活）</label>
-        <label><input type="radio" name="editionMode" value="custom" data-key="editionMode"> 自填密钥（会同时用于激活）</label>
+        <label><input type="radio" name="editionMode" value="interactive" data-key="editionMode"> 安装时手动输入（默认）</label>
+        <label><input type="radio" name="editionMode" value="custom" data-key="editionMode"> 使用我自己的产品密钥</label>
         <label><input type="radio" name="editionMode" value="firmware" data-key="editionMode"> 用主板 BIOS/UEFI 里的密钥</label>
-        <label><input type="radio" name="editionMode" value="interactive" data-key="editionMode"> 安装时手动输入</label>
       </div>
     </div>
-    <div class="row" data-if="editionMode=generic">
-      <label class="lbl">要安装的版本<span class="key">edition</span></label>
-      <select data-key="edition"></select>
-      <p class="hint">通用（KMS 客户端）密钥只能装系统、不能激活。</p>
+    <div class="row" data-if="editionMode=interactive">
+      <p class="hint">应答文件不写 ProductKey，安装程序会显示产品密钥输入页，由你现场输入（也可以直接点「没有产品密钥」继续）。</p>
     </div>
     <div class="row" data-if="editionMode=custom">
       <label class="lbl">产品密钥<span class="key">customKey</span></label>
       <input type="text" data-key="customKey" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" maxlength="29">
-      <p class="hint">格式 XXXXX-XXXXX-XXXXX-XXXXX-XXXXX；会在 windowsPE 阶段用于选版本，并在 specialize 阶段再次写入用于激活。</p>
-    </div>
-    <div class="row" data-if="editionMode=interactive">
-      <p class="hint warn">已选择「安装时手动输入」：将在应答文件中写入占位密钥 00000-00000-00000-00000-00000 并让安装程序显示密钥输入页。</p>
+      <p class="hint">请只填你合法持有或购买的正版密钥。会在 windowsPE 阶段用于选版本，并在 specialize 阶段再次写入用于激活。</p>
     </div>
     <div class="row" data-if="editionMode=firmware">
-      <p class="hint">已选择「BIOS/UEFI 密钥」：不写 Key，安装程序自动读取固件里的数字许可证/密钥（品牌机预装系统用这个）。</p>
+      <p class="hint">已选择「BIOS/UEFI 密钥」：不写 Key，安装程序自动读取固件里预置的密钥 / 数字许可证（品牌机预装系统用这个）。</p>
     </div>
     <div class="row">
       <label class="lbl">安装哪个映像<span class="key">imageMode</span></label>
       <div class="inline">
-        <label><input type="radio" name="imageMode" value="edition" data-key="imageMode"> 按版本名（配合上面的版本）</label>
+        <label><input type="radio" name="imageMode" value="edition" data-key="imageMode"> 按版本名</label>
         <label><input type="radio" name="imageMode" value="index" data-key="imageMode"> 按索引号</label>
         <label><input type="radio" name="imageMode" value="interactive" data-key="imageMode"> 安装时手动选择</label>
       </div>
       <p class="hint">多合一映像（一个 wim 里多个版本）时，选「按索引号」最稳；索引可用 <code>dism /Get-WimInfo /WimFile:install.wim</code> 查。</p>
     </div>
     <div class="row" data-if="imageMode=edition">
-      <label class="lbl">映像名称前缀<span class="key">imagePrefix</span></label>
+      <label class="lbl">要安装的版本<span class="key">edition</span></label>
+      <select data-key="edition"></select>
+      <label class="lbl" style="margin-top:8px">映像名称前缀<span class="key">imagePrefix</span></label>
       <input type="text" data-key="imagePrefix" placeholder="Windows 10">
       <p class="hint">最终名称 = 前缀 + 空格 + 版本名，例如 <span class="tag">Windows 10 Pro</span>。Win11 映像请改成 Windows 11。</p>
     </div>
@@ -502,19 +498,19 @@ const GEOS = [
   {v:'118', n:'意大利 (118)'}, {v:'191', n:'波兰 (191)'}, {v:'30',  n:'巴西 (30)'}
 ];
 const EDITIONS = [
-  {v:'pro', n:'Pro (专业版)', key:'VK7JG-NPHTM-C97JM-9MPGT-3V66T', name:'Pro'},
-  {v:'home', n:'Home (家庭版)', key:'YTMG3-N6DKC-DKB77-7M9GH-8HVX7', name:'Home'},
-  {v:'home_n', n:'Home N', key:'4CPRK-NM3K3-X6XXQ-RXX86-WXCHW', name:'Home N'},
-  {v:'home_single', n:'Home Single Language (家庭单语言版)', key:'BT79Q-G7N6G-PGBYW-4YWX6-6F4BT', name:'Home Single Language'},
-  {v:'education', n:'Education (教育版)', key:'YNMGQ-8RYV3-4PGQ3-C8XTP-7CFBY', name:'Education'},
-  {v:'education_n', n:'Education N', key:'84NGF-MHBT6-FXBX8-QWJK7-DRR8H', name:'Education N'},
-  {v:'pro_n', n:'Pro N', key:'2B87N-8KFHP-DKV6R-Y2C8J-PKCKT', name:'Pro N'},
-  {v:'pro_education', n:'Pro Education (专业教育版)', key:'8PTT6-RNW4C-6V7J2-C2D3X-MHBPB', name:'Pro Education'},
-  {v:'pro_education_n', n:'Pro Education N', key:'GJTYN-HDMQY-FRR76-HVGC7-QPF8P', name:'Pro Education N'},
-  {v:'pro_workstations', n:'Pro for Workstations (专业工作站版)', key:'DXG7C-N36C4-C4HTG-X4T3X-2YV77', name:'Pro for Workstations'},
-  {v:'pro_workstations_n', n:'Pro N for Workstations', key:'WYPNQ-8C467-V2W6J-TX4WX-WT2RQ', name:'Pro N for Workstations'},
-  {v:'enterprise', n:'Enterprise (企业版)', key:'XGVPP-NMH47-7TTHJ-W3FW7-8HV2C', name:'Enterprise'},
-  {v:'enterprise_n', n:'Enterprise N', key:'WGGHN-J84D6-QYCPR-T7PJ7-X766F', name:'Enterprise N'}
+  {v:'pro', n:'Pro (专业版)', name:'Pro'},
+  {v:'home', n:'Home (家庭版)', name:'Home'},
+  {v:'home_n', n:'Home N', name:'Home N'},
+  {v:'home_single', n:'Home Single Language (家庭单语言版)', name:'Home Single Language'},
+  {v:'education', n:'Education (教育版)', name:'Education'},
+  {v:'education_n', n:'Education N', name:'Education N'},
+  {v:'pro_n', n:'Pro N', name:'Pro N'},
+  {v:'pro_education', n:'Pro Education (专业教育版)', name:'Pro Education'},
+  {v:'pro_education_n', n:'Pro Education N', name:'Pro Education N'},
+  {v:'pro_workstations', n:'Pro for Workstations (专业工作站版)', name:'Pro for Workstations'},
+  {v:'pro_workstations_n', n:'Pro N for Workstations', name:'Pro N for Workstations'},
+  {v:'enterprise', n:'Enterprise (企业版)', name:'Enterprise'},
+  {v:'enterprise_n', n:'Enterprise N', name:'Enterprise N'}
 ];
 const ZONES = [
   ['China Standard Time','(UTC+08:00) 北京，重庆，香港，乌鲁木齐'],
@@ -669,7 +665,7 @@ function defaults(){
   return {
     arch:'amd64', uiLang:'zh-CN', langInteractive:false, systemLocale:'zh-CN', userLocale:'zh-CN',
     inputLocale:'0804:00000804', geoId:'45',
-    editionMode:'generic', edition:'pro', customKey:'', imageMode:'edition', imagePrefix:'Windows 10', imageIndex:1,
+    editionMode:'interactive', edition:'pro', customKey:'', imageMode:'edition', imagePrefix:'Windows 10', imageIndex:1,
     bypass11:true, bypassNetwork:true,
     partitionMode:'auto', diskId:0, layout:'gpt', efiSize:100, recoveryOn:true, recoverySize:500,
     winLabel:'Windows', wipeDisk:true,
@@ -692,6 +688,8 @@ try {
     const saved = JSON.parse(raw);
     const d = defaults();
     for (const k in d) { if (k in saved) d[k] = saved[k]; }
+    // 旧版本配置里可能存在已移除的「通用密钥」方式，统一迁移为手动输入
+    if (d.editionMode === 'generic') d.editionMode = 'interactive';
     S = d;
   }
 } catch (e) { /* 忽略本地存储异常 */ }
@@ -816,26 +814,17 @@ function buildPe(){
   // UserData
   st.push('      <UserData>');
   st.push('        <AcceptEula>true</AcceptEula>');
-  if (S.editionMode === 'generic') {
-    st.push('        <ProductKey>');
-    st.push('          <Key>' + esc(editionObj().key) + '</Key>');
-    st.push('          <WillShowUI>OnError</WillShowUI>');
-    st.push('        </ProductKey>');
-  } else if (S.editionMode === 'custom') {
+  if (S.editionMode === 'custom' && String(S.customKey || '').trim()) {
     st.push('        <ProductKey>');
     st.push('          <Key>' + esc(String(S.customKey).toUpperCase()) + '</Key>');
     st.push('          <WillShowUI>OnError</WillShowUI>');
-    st.push('        </ProductKey>');
-  } else if (S.editionMode === 'interactive') {
-    st.push('        <ProductKey>');
-    st.push('          <Key>00000-00000-00000-00000-00000</Key>');
-    st.push('          <WillShowUI>Always</WillShowUI>');
     st.push('        </ProductKey>');
   } else if (S.editionMode === 'firmware') {
     st.push('        <ProductKey>');
     st.push('          <WillShowUI>Never</WillShowUI>');
     st.push('        </ProductKey>');
   }
+  // interactive（默认）：不写 ProductKey，安装程序显示密钥输入页
   st.push('      </UserData>');
 
   L.push(compOpen('Microsoft-Windows-Setup'));
@@ -990,9 +979,9 @@ function buildSpecialize(){
   const shell = [];
   if (S.nameMode === 'custom') shell.push('      <ComputerName>' + esc(S.computerName) + '</ComputerName>');
   if (S.tzMode === 'explicit') shell.push('      <TimeZone>' + esc(S.tz) + '</TimeZone>');
-  if (S.editionMode === 'custom' || S.editionMode === 'generic') {
-    // 只有自填密钥才需要写入 specialize 的 ProductKey（用于激活）
-    if (S.editionMode === 'custom') shell.push('      <ProductKey>' + esc(String(S.customKey).toUpperCase()) + '</ProductKey>');
+  if (S.editionMode === 'custom' && S.customKey) {
+    // 只把用户自己填写的密钥再写入 specialize 阶段用于激活
+    shell.push('      <ProductKey>' + esc(String(S.customKey).toUpperCase()) + '</ProductKey>');
   }
 
   const cmds = [];
@@ -1166,7 +1155,7 @@ function fillSelects(){
   const selGeo = document.querySelector('select[data-key="geoId"]');
   selGeo.innerHTML = GEOS.map(function(g){ return opt(g.v, g.n, g.v === String(S.geoId)); }).join('');
   const selEd = document.querySelector('select[data-key="edition"]');
-  selEd.innerHTML = EDITIONS.map(function(e){ return opt(e.v, e.n + '  —  ' + e.key, e.v === S.edition); }).join('');
+  selEd.innerHTML = EDITIONS.map(function(e){ return opt(e.v, e.n, e.v === S.edition); }).join('');
   const selTz = document.querySelector('select[data-key="tz"]');
   selTz.innerHTML = ZONES.map(function(z){ return opt(z[0], z[1], z[0] === S.tz); }).join('');
 }
@@ -1478,7 +1467,6 @@ function cmdText(){
 
 function modeText(){
   const m = {};
-  m.generic = '通用密钥安装指定版本（不激活）';
   m.custom = '自填密钥（同时用于激活）';
   m.firmware = '使用主板 BIOS/UEFI 中的密钥';
   m.interactive = '安装时手动输入密钥';
@@ -1527,7 +1515,7 @@ function readmeText(){
   t.push('三、本次配置摘要');
   t.push('------------------------------------------------------------');
   t.push('  语言:      ' + S.uiLang + '（输入法 ' + inputLocales() + '）');
-  t.push('  版本密钥:  ' + modeText() + (S.editionMode === 'generic' ? ' / ' + editionObj().n : ''));
+  t.push('  版本密钥:  ' + modeText());
   t.push('  安装映像:  ' + imageText());
   t.push('  磁盘:      ' + diskText());
   t.push('  计算机名:  ' + (S.nameMode === 'custom' ? S.computerName : 'Windows 随机生成'));
