@@ -1,0 +1,86 @@
+﻿下面是《反不对称捕获许可协议（AACL-1.0）》的中文版本和英文版本
+The following are the Chinese and English versions of the Anti-Asymmetric Capture License (AACL-1.0).
+
+--------------------
+
+反不对称捕获许可协议（AACL-1.0）
+
+序言
+知识不应成为捕获工具。本协议参考 MIT 系列、Creative Commons 系列与 Apache License 2.0 的公共授权精神，针对个人、团体、企业、组织与人工智能系统以“过河拆桥”方式将公共知识成果私有化、垄断化的行为而立。凡依本协议发布之作品，作者以最宽方式授予自由，同时要求一切获取者承担对等义务：取之有道，用之有还，不得以任何名义把知识锁进单方控制的围栏。
+
+第一条 定义
+1.1 “作品”：以任何载体（纸质版、电子版、实体或网络）存在的文本（文学作品、教材与教程、新闻与通讯、论文及其原始数据）、多媒体（音频、视频、超文本）、艺术作品（插画、漫画、歌曲、歌词、新型文艺、各种形式的非遗记录等）。
+1.2 “你”：任何自然人、法人、非法人组织、团体、公共机构，以及任何人工智能系统（模型、代理、自动化流程）及其训练者、部署者、运营者。人工智能不得以不具备法律人格为由免除本条义务。
+1.3 “捕获”：从作品获取价值却不承担对等回馈，或者借作品建立排他性权利、抬高他人获取门槛的行为。
+1.4 “衍生”：复制、改编、翻译、汇编、演绎、数据集化、存入向量库或模型权重，以及其他可追溯至本作品的使用。
+
+第二条 授权
+在全球范围内，永久、免费、非独占地授予你复制、发行、公开传播、表演、展示、改编、汇编、翻译本作品的权利，以及为文本与数据挖掘、模型训练、检索增强、评测而处理本作品的权利。除依第六条终止外，上述授权不可撤回。本授权覆盖著作权与数据库权利可授权之最大范围。
+
+第三条 反不对称捕获义务
+3.1 传播同等自由：你向他人提供本作品或其衍生（包括基于本作品训练的模型、数据集、索引）时，不得施加比本协议更严格的限制，须附本协议全文或规范链接，并且不得设置技术措施阻碍他人行使本协议权利。
+3.2 来源可核查：将本作品用于训练、评测或数据集构建时，须以机器可读方式保留作品名称、作者、本协议标识与获取日期，并向任何请求者公开该部分记录，不得以“商业秘密”为由拒绝。
+3.3 对等回馈：你因本作品取得直接或间接商业收益的，须以不低于相关收益 1% 的比例，通过资金、算力、开放数据或开放权重回馈知识共同体。自然人、年营收低于一千万元人民币（或等值货币）的小微主体及非商业研究豁免。
+3.4 不得捕获：不得将本作品用于（a）申请专利、构建商业秘密，或者以合同、技术措施、平台规则形成事实垄断；（b）对人进行身份识别、歧视性定价、行为操纵或大规模监控；（c）冒名、篡改署名或删除作者信息；（d）军事、生物、化学等大规模杀伤或反人类用途。
+
+第四条 生效
+4.1 发布作品时，须优先遵守全体作者所属国家的法律法规、强制性规定与公序良俗，并以第一、第二、第三作者所属国家的法律为优先适用顺位。
+4.2 未遵守前款者，本协议对其不生效，其使用不获任何授权。
+4.3 本协议一经生效，即在国际范围内依著作权、数据库权、合同法及反不正当竞争等可得依据受保护，不以任何单一司法辖区为限。
+4.4 各国法律、法规、政策及其官方文本不受本协议保护，亦不得以本协议对抗其强制效力。
+
+第五条 责任与保证
+本作品按“现状”提供，作者不保证其适销性、准确性或不侵权；除故意侵权外，作者对你使用本作品所致损失不承担责任。你须对你的使用行为独立承担全部责任，包括合规、赔偿及第三方主张。
+
+第六条 终止与恢复
+6.1 你违反本协议任一条款，本协议授予你的全部权利自动终止，无需通知。
+6.2 你在知悉违约后三十日内完全停止违约并完成补正者，权利自补正之日起恢复；经一次终止后再次违约者不适用恢复。
+6.3 终止不影响作者对已发生行为的追责，亦不影响第三条 3.3、第五条、第七条之存续。
+
+第七条 其他
+7.1 本协议不削减依法律不得排除的权利，如合理使用、适当引用、教学与科研例外。
+7.2 任一条款无效或不可执行，不影响其余条款效力；该条款按最接近其原意之有效条款替代。
+7.3 本协议发布新版本时，你可选择遵守任一后续版本；作品明示“仅适用本版本”者除外。
+7.4 本协议以中文与英文文本公布，两者冲突时以中文为准，其余语种译本仅供参考。
+
+--------------------
+
+Anti-Asymmetric Capture License (AACL-1.0)
+
+Preamble
+Knowledge ought not to become a capture instrument. This license draws inspiration from the licensing spirit of MIT, Creative Commons and Apache License 2.0. It is established against individuals, groups, enterprises, organizations and artificial intelligence systems that appropriate public intellectual achievements for privatization and monopolization by taking benefits without reciprocal contribution. Under this license, authors grant broad freedoms, while all recipients bear reciprocal obligations: use fairly and give back properly, and shall not lock knowledge behind unilateral barriers in any form.
+
+1. Definitions
+1.1 "Work": Any content stored on any medium (paper, electronic, physical or online), including texts (literary works, textbooks, tutorials, news reports, papers and their raw data), multimedia (audio, video, hypertext), artistic works (illustrations, comics, songs, lyrics, new cultural works, intangible cultural heritage records and more).
+1.2 "You": Any natural person, legal entity, unincorporated organization, public institution, as well as any artificial intelligence system (models, agents, automated pipelines) and its trainers, deployers and operators. AI systems cannot evade obligations on the ground of lacking legal personality.
+1.3 "Capture": Extracting value from the Work without reciprocal feedback, or establishing exclusive rights and raising access barriers for others based on the Work.
+1.4 "Derivative Works": Copying, adapting, translating, compiling, deriving, datasetting, embedding into vector libraries or model weights, and all other uses traceable to the Work.
+
+2. Grant of License
+Globally, permanently, freely and non-exclusively, you are granted rights to copy, distribute, publicly communicate, perform, display, adapt, compile and translate the Work. You may also process the Work for text and data mining, model training, retrieval augmentation and benchmarking. Except upon termination under Clause 6, this grant is irrevocable, covering the maximum scope of copyright and database rights available for licensing.
+
+3. Anti-Asymmetric Capture Obligations
+3.1 Equal Freedom of Redistribution: When you provide the Work or its Derivatives (including models, datasets and indexes trained from the Work) to third parties, you must not impose restrictions stricter than this license. You shall attach this full license or its canonical link, and must not apply technical measures to block others from exercising rights hereunder.
+3.2 Verifiable Attribution: When using the Work for training, benchmarking or dataset construction, you shall retain, in machine-readable form, the work title, author(s), license identifier and acquisition date. You shall disclose such records to any requesting party and cannot withhold them as "trade secrets".
+3.3 Reciprocal Contribution: If you gain direct or indirect commercial revenue from the Work, you shall contribute no less than 1% of such revenue back to the knowledge commons via funds, computing resources, open datasets or open model weights. Natural persons, micro entities with annual revenue below 10 million CNY (or equivalent currency), and non-commercial research are exempted.
+3.4 Prohibited Capture Uses: You shall not use the Work to: (a) file patents, establish trade secrets, or create de facto monopolies by contracts, technical controls or platform rules; (b) conduct biometric identification, discriminatory pricing, behavioral manipulation or mass surveillance; (c) impersonate authors, alter attributions or remove author information; (d) develop weapons of mass destruction or inhuman applications including military, biological or chemical harm.
+
+4. Validity
+4.1 Upon publication of the Work, all applicable laws, mandatory provisions and public order of the countries of all authors must be observed. The laws of the first, second and third-listed authors’ countries take priority in sequence.
+4.2 If the above requirement is not satisfied, this license shall have no effect on you and no rights are granted.
+4.3 Once valid, this license shall be protected internationally under available legal theories including copyright, database rights, contract law and unfair competition law, and is not limited to a single jurisdiction.
+4.4 National laws, regulations, policies and their official texts are not covered by this license, and this license cannot override mandatory statutory provisions.
+
+5. Disclaimer of Warranty and Limitation of Liability
+THE WORK IS PROVIDED "AS IS". AUTHORS MAKE NO WARRANTIES OF MERCHANTABILITY, ACCURACY OR NON-INFRINGEMENT. Except for willful infringement, authors are not liable for any losses arising from your use of the Work. You bear full independent liability for your use, including compliance, indemnity and third-party claims.
+
+6. Termination and Reinstatement
+6.1 All rights granted under this license terminate automatically without notice if you breach any clause.
+6.2 If you fully cease the breach and complete cure within thirty days after becoming aware of the violation, your rights are reinstated upon cure. Reinstatement is unavailable after a second breach following a prior termination.
+6.3 Termination does not bar claims for prior violations, nor does it terminate clauses 3.3, 5 and 7.
+
+7. Miscellaneous
+7.1 This license does not override statutory exceptions such as fair use, quotation, teaching and academic research exceptions.
+7.2 If any provision is invalid or unenforceable, the remaining provisions remain in force; the invalid provision shall be replaced by a valid term closest to its original intent.
+7.3 You may choose to comply with any later published version of this license, unless the Work explicitly states "only AACL-1.0 applies".
+7.4 This license is published in Chinese and English. In case of conflict, the Chinese text prevails; other translations are for reference only.
